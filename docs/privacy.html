@@ -61,7 +61,7 @@
     <div>
       <h1>ReviewPilot 개인정보처리방침<br>Privacy Policy &amp; Data Disclosure</h1>
       <p>리뷰파일럿 — 체험단 마감 보드 · 스마트에디터 원고 생성기 Chrome 확장 프로그램</p>
-      <span class="ver">v0.4.0 · 시행일 2026-12-21</span>
+      <span class="ver">v0.5.0 · 시행일 2026-12-22</span>
     </div>
   </header>
 
@@ -86,6 +86,7 @@
       <li><b>현재 탭 접근</b> — <b>현재 페이지 가이드 가져오기</b>와 <b>블로그에 바로 넣기</b> 버튼을 누른 순간의 활성 탭만 <code>activeTab</code> 권한으로 사용합니다. 다른 탭·방문 기록을 읽지 않습니다.</li>
       <li><b>선택적 AI 모드</b> — 사용자가 직접 API 키를 넣고 <b>AI 고도화</b> 모드를 실행한 경우에만, 입력 내용이 선택한 AI 제공자(OpenAI 또는 Google Gemini) API로 전송됩니다. 이때 전송 주체는 사용자 본인이며, 개발자는 중간 서버를 운영하지 않습니다.</li>
       <li><b>광고·분석 도구 없음</b> — 광고 SDK, 트래킹 픽셀, 사용 통계 수집이 없습니다.</li>
+      <li><b>배너·ICS·배지도 로컬 전용 (v0.5.0)</b> — 공정위 표기 배너 이미지(PNG/SVG)와 캘린더 ICS 파일은 사용자의 브라우저 안에서만 생성되어 내려받기 폴더에 저장되며, 어디에도 전송되지 않습니다. 확장 아이콘의 <b>D-Day 배지</b>는 <code>chrome.action</code> API로 로컬 마감 보드 데이터만 읽어 표시합니다(추가 권한 없음).</li>
     </ul>
   </section>
 
@@ -128,6 +129,7 @@
         <tr><td><code>activeTab</code></td><td>사용자가 확장 아이콘을 클릭해 사이드 패널을 연 뒤 <b>현재 페이지 가이드 가져오기</b>·<b>블로그에 바로 넣기</b> 버튼을 눌렀을 때만 현재 탭의 내용을 읽거나 글쓰기 화면에 입력합니다.</td></tr>
         <tr><td><code>scripting</code></td><td>위 버튼을 누른 순간 현재 탭에서 가이드 읽기 스크립트 또는 스마트에디터 입력 스크립트를 1회 실행합니다.</td></tr>
         <tr><td><code>storage</code></td><td>마감 보드·히스토리·프리셋·설정·API 키를 <code>chrome.storage.local</code>에 저장합니다.</td></tr>
+        <tr><td><code>chrome.action</code> 배지 <span class="muted">(별도 권한 아님)</span></td><td>확장 아이콘에 오늘·내일(D-0·D-1) 마감 미완료 캠페인 수를 표시합니다. 로컬 마감 보드(<code>rp.campaigns</code>)만 읽으며 외부로 전송하지 않습니다.</td></tr>
         <tr><td><code>host_permissions</code> (<code>https://api.openai.com/*</code>, <code>https://generativelanguage.googleapis.com/*</code>)</td><td>사용자가 AI 고도화 모드를 실행할 때 선택한 AI 제공자 API를 호출합니다. 그 외 어떤 웹사이트에도 상시 접근하지 않으며 <code>&lt;all_urls&gt;</code> 권한을 요청하지 않습니다.</td></tr>
       </tbody>
     </table>
@@ -139,7 +141,7 @@
       <li>ReviewPilot은 사용자 데이터를 <b>판매·대여·거래하지 않습니다.</b></li>
       <li>광고 목적의 데이터 사용, 맞춤형 광고, 데이터 브로커·신용평가 목적의 전송이 <b>전혀 없습니다.</b></li>
       <li>개발자 서버, 분석 도구, 원격 로깅이 없으므로 개발자가 사용자 데이터를 열람할 수 없습니다.</li>
-      <li>사용자가 직접 내보내는 마감 보드 JSON/CSV 백업 파일은 사용자의 기기에 저장되며, 사용자가 선택한 곳에만 공유됩니다.</li>
+      <li>사용자가 직접 내보내는 마감 보드 JSON/CSV/ICS 파일과 공정위 표기 배너(PNG/SVG)는 사용자의 기기에서 생성되어 로컬에 저장되며, 사용자가 선택한 곳에만 공유됩니다.</li>
       <li>법령에 따른 요구가 있는 경우를 제외하고 제3자에게 데이터를 제공하지 않습니다.</li>
     </ul>
   </section>
@@ -167,6 +169,7 @@
       <li><b>Local storage only:</b> campaign board items, draft history (up to 30 items plus pinned items), presets, form state, settings, an optional user-supplied AI API key, and a daily free-trial counter are stored in <code>chrome.storage.local</code> on the user's device.</li>
       <li><b>Page access on user gesture only:</b> when the user clicks the extension icon (which grants <code>activeTab</code>) and then clicks "Import guide from current page" or "Insert into Naver Blog", the extension reads the active tab or inserts title/body into <code>blog.naver.com</code>. It never reads other tabs or browsing history in the background.</li>
       <li><b>Optional AI mode:</b> only when the user enters their own OpenAI or Google Gemini API key and runs AI generation, the prompt (product name, notes, keywords, settings, optional writing-style sample, and a short page-context excerpt) is sent directly from the browser to the selected provider. No developer server or proxy exists.</li>
+      <li><b>Local-only v0.5.0 tools:</b> the compliance disclosure banner (PNG/SVG), calendar ICS export, and the action-icon D-Day badge are generated locally in the browser; nothing is uploaded. The badge uses the <code>chrome.action</code> API without any additional permission.</li>
       <li><b>No ads, analytics, or third-party sharing.</b> Data can be deleted at any time via Settings → Reset all data or by uninstalling the extension.</li>
       <li><b>Permissions:</b> <code>sidePanel</code> (display UI), <code>activeTab</code> + <code>scripting</code> (one-time guide extraction / editor insertion on user click), <code>storage</code> (local persistence), host permissions for <code>api.openai.com</code> and <code>generativelanguage.googleapis.com</code> (optional AI mode only). No <code>&lt;all_urls&gt;</code> access is requested.</li>
     </ul>
@@ -179,7 +182,7 @@
   </section>
 
   <footer>
-    © 2026 ReviewPilot (리뷰파일럿) v0.4.0 · <a href="index.html">소개 · 사용 안내</a> · <a href="https://github.com/WaraGe/ReviewPilot">GitHub 저장소</a><br>
+    © 2026 ReviewPilot (리뷰파일럿) v0.5.0 · <a href="index.html">소개 · 사용 안내</a> · <a href="https://github.com/WaraGe/ReviewPilot">GitHub 저장소</a><br>
     이 페이지는 외부 스크립트·추적 도구를 사용하지 않습니다.
   </footer>
 </div>

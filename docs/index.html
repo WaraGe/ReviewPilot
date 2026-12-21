@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ReviewPilot 리뷰파일럿 v0.4.0 — 체험단 마감 보드 · 스마트에디터 원고 생성기</title>
-<meta name="description" content="체험단 마감 보드와 네이버 블로그·인스타그램·유튜브 쇼츠 원고 생성기를 하나로 합친 ReviewPilot v0.4.0 크롬 확장 프로그램입니다. 가이드 자동 감지(마감일·제공 가치), 연관 서브 키워드 추천, 스마트에디터 ONE 서식 복사·바로 넣기, 공정위 표기 스마트 검수, 히스토리 검색·고정을 지원합니다.">
+<title>ReviewPilot 리뷰파일럿 v0.5.0 — 체험단 마감 보드 · 스마트에디터 원고 생성기</title>
+<meta name="description" content="체험단 마감 보드와 네이버 블로그·인스타그램·유튜브 쇼츠 원고 생성기를 하나로 합친 ReviewPilot v0.5.0 크롬 확장 프로그램입니다. 가이드 자동 감지, SEO·저품질 진단, 공정위 표기 배너, D-Day 배지, ICS 내보내기, 스마트에디터 서식 복사·바로 넣기를 지원합니다.">
 <style>
 :root{
   --bg:#f4f5fa; --elev:#ffffff; --soft:#eef0f7; --text:#1a1c28; --muted:#656c83; --faint:#8a90a6;
@@ -160,7 +160,7 @@ footer.foot p{margin:4px 0}
 
 <nav class="nav" aria-label="주요 메뉴">
   <div class="nav-in">
-    <a class="nav-brand" href="#top"><span class="nav-logo" aria-hidden="true">✍️</span> ReviewPilot <span style="font-size:12px;color:var(--accent-text)">v0.4.0</span></a>
+    <a class="nav-brand" href="#top"><span class="nav-logo" aria-hidden="true">✍️</span> ReviewPilot <span style="font-size:12px;color:var(--accent-text)">v0.5.0</span></a>
     <div class="nav-links">
       <a href="#features">기능</a>
       <a href="#install">설치</a>
@@ -169,18 +169,18 @@ footer.foot p{margin:4px 0}
       <a href="#roadmap">로드맵</a>
       <a href="#faq">FAQ</a>
       <a href="privacy.html">개인정보</a>
-      <a class="nav-cta" href="https://github.com/WaraGe/ReviewPilot/releases/download/v0.4.0/review-pilot-v0.4.0.zip">⬇️ 다운로드</a>
+      <a class="nav-cta" href="https://github.com/WaraGe/ReviewPilot/releases/download/v0.5.0/review-pilot-v0.5.0.zip">⬇️ 다운로드</a>
     </div>
   </div>
 </nav>
 
 <header class="hero" id="top">
   <div class="wrap">
-    <div class="hero-badge">🧩 Chrome 확장 프로그램 · v0.4.0</div>
+    <div class="hero-badge">🧩 Chrome 확장 프로그램 · v0.5.0</div>
     <h1>체험단 <span>마감 보드</span> + <span>원고 생성기</span><br>하나로 끝내세요</h1>
-    <p class="lead">마감일 놓치지 않는 체험단 보드와, 네이버 블로그 · 인스타그램 · 유튜브 쇼츠 원고를 필수 키워드와 글자수에 맞춰 10초 만에 완성하는 사이드 패널 확장 프로그램입니다. v0.4.0에서는 가이드에서 <b>마감일·제공 가치를 자동으로 읽고</b>, <b>연관 서브 키워드 추천</b>, <b>히스토리 검색·고정</b>까지 지원합니다.</p>
+    <p class="lead">마감일 놓치지 않는 체험단 보드와, 네이버 블로그 · 인스타그램 · 유튜브 쇼츠 원고를 필수 키워드와 글자수에 맞춰 10초 만에 완성하는 사이드 패널 확장 프로그램입니다. v0.5.0에서는 <b>SEO·저품질 방지 진단</b>, <b>공정위 표기 배너 생성기</b>, <b>D-Day 아이콘 배지</b>, <b>캘린더 ICS 내보내기</b>까지 지원합니다.</p>
     <div class="hero-actions">
-      <a class="btn btn-primary" href="https://github.com/WaraGe/ReviewPilot/releases/download/v0.4.0/review-pilot-v0.4.0.zip">⬇️ review-pilot-v0.4.0.zip 다운로드</a>
+      <a class="btn btn-primary" href="https://github.com/WaraGe/ReviewPilot/releases/download/v0.5.0/review-pilot-v0.5.0.zip">⬇️ review-pilot-v0.5.0.zip 다운로드</a>
       <a class="btn btn-ghost" href="https://github.com/WaraGe/ReviewPilot">GitHub 저장소</a>
     </div>
     <p class="hero-meta">Chrome 114+ · Manifest V3 · API 키 없이 무료 사용 · 외부 서버 없음 · 데이터는 내 브라우저에만</p>
@@ -243,6 +243,24 @@ footer.foot p{margin:4px 0}
           <li>업체·마감일·채널·체험단 사이트·제공 가치·키워드·메모</li>
           <li>작성 탭 <b>보드에 저장</b> 버튼으로 원클릭 등록</li>
           <li><b>JSON / CSV 백업·가져오기</b>로 기기 변경·재설치 대비</li>
+        </ul>
+      </article>
+      <article class="card">
+        <span class="card-ico" aria-hidden="true">📈</span>
+        <h3>SEO · 저품질 방지 진단 (v0.5.0)</h3>
+        <p>결과 탭 체크리스트가 실시간으로 <b>공백 포함/제외 글자수</b>, <b>제목 길이(32자 권장)</b>, <b>제목 키워드 포함</b>, <b>해시태그 본문 반영</b>, <b>사진 슬롯</b>, <b>금칙어·상업성 표현</b>, <b>도배·홍보 요소</b>를 점검합니다. 본문을 고치면 바로 갱신돼요.</p>
+        <ul>
+          <li>공정위 표기 위치에서 첫 해시태그(#협찬) 인정 · 조건부·영문 표기·모순 표기 경고</li>
+          <li>모두 참고용 점검이며 네이버 공식 기준이 아닙니다</li>
+        </ul>
+      </article>
+      <article class="card">
+        <span class="card-ico" aria-hidden="true">🖼️</span>
+        <h3>공정위 표기 배너 · 문구 생성기 (v0.5.0)</h3>
+        <p>캠페인 유형(방문형·배송형·원고료·페이백·할인·내돈내산)을 고르면 공정위 심사지침에 맞는 문구로 <b>PNG/SVG 배너</b>를 만들어 내려받거나 문구를 복사할 수 있습니다. 브라우저에서만 생성되며 전송되지 않아요.</p>
+        <ul>
+          <li>D-Day 아이콘 배지 — 오늘·내일 마감(D-0·D-1) 작성 전 캠페인 수 표시</li>
+          <li>📅 ICS 내보내기 — 구글·애플·네이버 캘린더에 마감 일정 불러오기</li>
         </ul>
       </article>
       <article class="card">
@@ -315,7 +333,7 @@ footer.foot p{margin:4px 0}
     <div class="steps">
       <div class="step">
         <h3>zip 내려받기</h3>
-        <p>릴리스에서 <b>review-pilot-v0.4.0.zip</b>을 내려받아 <b>새 폴더</b>에 압축을 풉니다. 폴더 바로 안에 <code>manifest.json</code>이 있어야 해요.</p>
+        <p>릴리스에서 <b>review-pilot-v0.5.0.zip</b>을 내려받아 <b>새 폴더</b>에 압축을 풉니다. 폴더 바로 안에 <code>manifest.json</code>이 있어야 해요.</p>
       </div>
       <div class="step">
         <h3>확장 프로그램 페이지</h3>
@@ -345,7 +363,7 @@ footer.foot p{margin:4px 0}
       <div class="guide-card">
         <h3><span class="num">1</span> 공고 열고 가이드 가져오기</h3>
         <ol>
-          <li>레뷰 · 강남맛집 · 디너의여왕 · 서울오빠 · 미블 등 <b>체험단 공고 페이지</b>를 엽니다.</li>
+          <li>레뷰 · 리뷰노트 · 디너의여왕 · 강남맛집 · 포포몬 · 서울오빠 · 미블 · 스토리앤 · 츄블 등 <b>체험단 공고 페이지</b>를 엽니다.</li>
           <li>툴바의 <b>ReviewPilot 아이콘</b>을 클릭해 사이드 패널을 엽니다. (현재 탭 <code>activeTab</code> 권한 부여)</li>
           <li><b>📋 현재 페이지 가이드 가져오기</b>를 누르면 업체명·필수 키워드·제공 내역과 함께 <b>마감일·제공 가치</b>가 자동으로 채워집니다.</li>
         </ol>
@@ -429,7 +447,7 @@ footer.foot p{margin:4px 0}
     <div class="section-head">
       <div class="section-kicker">Roadmap</div>
       <h2>v1.0.0 정식 출시 전 체크리스트</h2>
-      <p>v0.4.0은 가이드 자동 감지·서브 키워드 추천·히스토리 검색·고정과 스마트에디터 안정성을 더한 버전입니다. 정식 출시 전에는 아래 항목을 점검합니다.</p>
+      <p>v0.5.0은 SEO·저품질 진단·공정위 표기 배너·D-Day 배지·ICS 내보내기·추가 플랫폼·보안 강화를 더한 버전입니다. 정식 출시 전에는 아래 항목을 점검합니다.</p>
     </div>
     <div class="guide-grid">
       <div class="guide-card">
@@ -443,7 +461,7 @@ footer.foot p{margin:4px 0}
       <div class="guide-card">
         <h3>안정성 · 데이터</h3>
         <ol>
-          <li>체험단 사이트 5곳(레뷰·강남맛집·디너의여왕·서울오빠·미블) 가이드 스마트 감지(마감일·제공 가치·키워드) 및 서브 키워드 추천 구현 (v0.4.0) — 실제 페이지 회귀 테스트는 제출 전 점검</li>
+          <li>체험단 사이트 가이드 스마트 감지·서브 키워드 추천 (v0.4.0) + 리뷰노트·포포몬 등 추가 플랫폼·SEO 진단·공정위 배너·배지·ICS (v0.5.0) — 실제 페이지 회귀 테스트는 제출 전 점검</li>
           <li><b>JSON/CSV 백업·복원</b> 왕복 테스트 (v0.3.0 구현 완료)</li>
           <li>네이버 블로그 스마트에디터 ONE 실제 글쓰기 화면에서 <b>서식 복사·바로 넣기</b> 검증 및 셀렉터 업데이트 (v0.4.0에서 iframe#mainFrame·대체 삽입 보강)</li>
         </ol>
@@ -489,7 +507,7 @@ footer.foot p{margin:4px 0}
       </details>
       <details class="faq-item">
         <summary>마감 보드 데이터는 어디에 저장되나요?</summary>
-        <div class="faq-body"><p>캠페인은 <code>chrome.storage.local</code>의 <code>rp.campaigns</code>에 저장되며, 이 브라우저 밖으로 전송되지 않아요. 기기를 바꾸거나 재설치할 때를 대비해 마감 보드 탭의 <b>⬇ JSON / ⬇ CSV</b>로 백업하고 <b>⬆ 가져오기</b>로 복원하세요.</p></div>
+        <div class="faq-body"><p>캠페인은 <code>chrome.storage.local</code>의 <code>rp.campaigns</code>에 저장되며, 이 브라우저 밖으로 전송되지 않아요. 기기를 바꾸거나 재설치할 때를 대비해 마감 보드 탭의 <b>⬇ JSON / ⬇ CSV / 📅 ICS</b>로 백업하고 <b>⬆ 가져오기</b>로 복원하세요.</p></div>
       </details>
       <details class="faq-item">
         <summary>AI 생성이 실패해요.</summary>
@@ -510,18 +528,18 @@ footer.foot p{margin:4px 0}
 <div class="wrap">
   <div class="cta">
     <h2>체험단 마감도, 원고 작성도 이제 10초면 끝</h2>
-    <p>ReviewPilot v0.4.0을 내려받아 Chrome에 로드해 보세요.</p>
+    <p>ReviewPilot v0.5.0을 내려받아 Chrome에 로드해 보세요.</p>
     <div class="hero-actions" style="margin-top:0">
-      <a class="btn btn-primary" href="https://github.com/WaraGe/ReviewPilot/releases/download/v0.4.0/review-pilot-v0.4.0.zip">⬇️ review-pilot-v0.4.0.zip</a>
-      <a class="btn btn-ghost" href="https://github.com/WaraGe/ReviewPilot/releases/tag/v0.4.0">릴리스 노트 보기</a>
+      <a class="btn btn-primary" href="https://github.com/WaraGe/ReviewPilot/releases/download/v0.5.0/review-pilot-v0.5.0.zip">⬇️ review-pilot-v0.5.0.zip</a>
+      <a class="btn btn-ghost" href="https://github.com/WaraGe/ReviewPilot/releases/tag/v0.5.0">릴리스 노트 보기</a>
     </div>
   </div>
 </div>
 
 <footer class="foot">
   <div class="wrap">
-    <p>© 2026 ReviewPilot (리뷰파일럿) v0.4.0 · 체험단 마감 보드 + 스마트에디터 블로그·인스타·쇼츠 원고 생성기</p>
-    <p><a href="https://github.com/WaraGe/ReviewPilot">GitHub 저장소</a> · <a href="https://github.com/WaraGe/ReviewPilot/releases/tag/v0.4.0">v0.4.0 릴리스</a> · <a href="https://github.com/WaraGe/ReviewPilot/blob/main/README.md">README</a> · <a href="privacy.html">개인정보처리방침</a></p>
+    <p>© 2026 ReviewPilot (리뷰파일럿) v0.5.0 · 체험단 마감 보드 + 스마트에디터 블로그·인스타·쇼츠 원고 생성기</p>
+    <p><a href="https://github.com/WaraGe/ReviewPilot">GitHub 저장소</a> · <a href="https://github.com/WaraGe/ReviewPilot/releases/tag/v0.5.0">v0.5.0 릴리스</a> · <a href="https://github.com/WaraGe/ReviewPilot/blob/main/README.md">README</a> · <a href="privacy.html">개인정보처리방침</a></p>
   </div>
 </footer>
 

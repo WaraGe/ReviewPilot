@@ -1,6 +1,7 @@
 /*!
- * ReviewPilot (리뷰파일럿) — sidepanel.js  v0.4.0
- * 사이드 패널 UI: 마감 보드 ↔ 작성 → 생성 → 실시간 체크리스트 → 복사 → 히스토리/사용법/설정
+ * ReviewPilot (리뷰파일럿) — sidepanel.js  v0.5.0
+ * 사이드 패널 UI: 마감 보드 ↔ 작성 → 생성 → 실시간 체크리스트(SEO·저품질 진단) → 복사 → 히스토리/사용법/설정
+ * v0.5.0: 공정위 표기 배너 생성 · D-Day 배지 · ICS 내보내기 · 플랫폼 확장 · 보안 강화
  */
 (function () {
   'use strict';
@@ -32,6 +33,16 @@
     s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     if (s.length <= max) return s;
     return s.slice(0, Math.max(1, max - 1)).trim() + '…';
+  }
+  function titleLengthOf(s) {
+    s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+    var len = 0;
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      if (c >= 0xD800 && c <= 0xDBFF && i + 1 < s.length) i++;
+      len++;
+    }
+    return len;
   }
   function formatDateTime(iso) {
     var d = iso ? new Date(iso) : new Date();
@@ -95,9 +106,10 @@
     for (var i = 0; i < raw.length; i++) {
       var c = raw[i];
       if (!c || typeof c !== 'object') continue;
-      var title = String(c.title || '').trim().slice(0, 80);
+      var title = String(c.title || '').replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, 80);
       if (!title) continue;
-      var id = String(c.id || '').trim() || newCampaignId(Date.now() + i);
+      var id = String(c.id || '').trim();
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) id = newCampaignId(Date.now() + i);
       if (seen[id]) id = newCampaignId(Date.now() + i) + '_' + out.length;
       seen[id] = 1;
       out.push({
@@ -146,6 +158,9 @@
   var historyPinnedOnly = false;
   var subKeywordList = [];
   var guideMeta = { due: '', value: 0 };
+  var bannerPresetId = 'both';
+  var bannerText = '';
+  var bannerOutputId = '';
 
   var DEFAULT_SETTINGS = {
     mode: 'local',
@@ -219,12 +234,17 @@
       d.apiKeys.gemini = String(raw.apiKeys.gemini || '');
     }
     if (typeof raw.apiKey === 'string' && raw.apiKey) {
-      if (d.provider === 'gemini' && !d.apiKeys.gemini) d.apiKeys.gemini = raw.apiKey;
-      if (d.provider === 'openai' && !d.apiKeys.openai) d.apiKeys.openai = raw.apiKey;
+      var legacyKey = String(raw.apiKey).trim().slice(0, 300);
+      if (d.provider === 'gemini' && !d.apiKeys.gemini) d.apiKeys.gemini = legacyKey;
+      if (d.provider === 'openai' && !d.apiKeys.openai) d.apiKeys.openai = legacyKey;
+    }
+    if (raw.apiKeys) {
+      d.apiKeys.openai = String(d.apiKeys.openai || '').trim().slice(0, 300);
+      d.apiKeys.gemini = String(d.apiKeys.gemini || '').trim().slice(0, 300);
     }
     if (raw.models && typeof raw.models === 'object') {
-      if (raw.models.openai) d.models.openai = String(raw.models.openai);
-      if (raw.models.gemini) d.models.gemini = String(raw.models.gemini);
+      if (raw.models.openai) d.models.openai = Gen.sanitizeModelId ? Gen.sanitizeModelId('openai', raw.models.openai) : String(raw.models.openai).slice(0, 64);
+      if (raw.models.gemini) d.models.gemini = Gen.sanitizeModelId ? Gen.sanitizeModelId('gemini', raw.models.gemini) : String(raw.models.gemini).slice(0, 64);
     }
     if (raw.theme === 'auto' || raw.theme === 'light' || raw.theme === 'dark') d.theme = raw.theme;
     return d;
@@ -233,9 +253,9 @@
   function mergeInputs(raw) {
     var d = clone(DEFAULT_INPUTS);
     if (!raw || typeof raw !== 'object') return d;
-    if (typeof raw.product === 'string') d.product = raw.product.slice(0, 80);
-    if (typeof raw.notes === 'string') d.notes = raw.notes;
-    if (typeof raw.keywords === 'string') d.keywords = raw.keywords;
+    if (typeof raw.product === 'string') d.product = raw.product.replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (typeof raw.notes === 'string') d.notes = raw.notes.slice(0, 2000);
+    if (typeof raw.keywords === 'string') d.keywords = raw.keywords.slice(0, 300);
     else if (Array.isArray(raw.keywords)) d.keywords = Gen.parseKeywords(raw.keywords).join(', ');
     if (CHANNELS.indexOf(raw.channel) !== -1) d.channel = raw.channel;
     var t = parseInt(raw.targetLength, 10);
@@ -282,10 +302,15 @@
     for (var i = 0; i < raw.length; i++) {
       var e = raw[i];
       if (!e || typeof e !== 'object' || !e.result || !e.result.blogBody) continue;
-      if (!e.id || seen[e.id]) e.id = 'd_' + Date.now().toString(36) + '_' + i;
-      seen[e.id] = 1;
-      e.pinned = !!e.pinned;
-      valid.push(e);
+      var id = String(e.id || '').trim();
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(id) || seen[id]) id = 'd_' + Date.now().toString(36) + '_' + i;
+      seen[id] = 1;
+      var norm = sanitizeOutputEntry(e);
+      if (!norm) continue;
+      norm.id = id;
+      norm.pinned = !!e.pinned;
+      norm.pinnedAt = Number(e.pinnedAt) || 0;
+      valid.push(norm);
     }
     if (valid.length <= MAX_HISTORY) return valid;
     // 30개가 넘으면 ★ 고정 항목을 먼저 보존하고, 남은 자리를 최신 항목으로 채운다
@@ -323,6 +348,72 @@
       unpinnedKept++;
     }
     return list.filter(function (e) { return !!keepIds[e.id]; });
+  }
+
+  /* v0.5.0 — 저장된 원고(히스토리·출력 상태) 구조 정규화: 길이 제한·타입 보정·XSS 문자열 차단 */
+  function sanitizeOutputEntry(raw) {
+    if (!raw || typeof raw !== 'object' || !raw.result || typeof raw.result !== 'object') return null;
+    var r = raw.result;
+    var meta = (r.meta && typeof r.meta === 'object') ? r.meta : {};
+    var titles = [];
+    if (Array.isArray(r.titles)) {
+      for (var i = 0; i < r.titles.length && titles.length < 5; i++) {
+        var t = String(r.titles[i] == null ? '' : r.titles[i]).replace(/[\u0000-\u001F\u007F]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+        if (t) titles.push(t);
+      }
+    }
+    var hashtags = [];
+    if (Array.isArray(r.hashtags)) {
+      for (var h = 0; h < r.hashtags.length && hashtags.length < 10; h++) {
+        var tag = String(r.hashtags[h] == null ? '' : r.hashtags[h]).replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, 40);
+        if (tag) hashtags.push(tag);
+      }
+    }
+    var shortsRaw = (r.shorts && typeof r.shorts === 'object') ? r.shorts : {};
+    var cuts = [];
+    if (Array.isArray(shortsRaw.cuts)) {
+      for (var c = 0; c < shortsRaw.cuts.length && cuts.length < 8; c++) {
+        var cut = shortsRaw.cuts[c];
+        if (!cut || typeof cut !== 'object') continue;
+        cuts.push({
+          time: String(cut.time || '').slice(0, 20),
+          visual: String(cut.visual || '').slice(0, 200),
+          line: String(cut.line || '').slice(0, 300),
+          label: String(cut.label || '').slice(0, 20)
+        });
+      }
+    }
+    var result = {
+      titles: titles,
+      blogBody: String(r.blogBody == null ? '' : r.blogBody).slice(0, 30000),
+      hashtags: hashtags,
+      instagram: String(r.instagram == null ? '' : r.instagram).slice(0, 8000),
+      shorts: { hook: String(shortsRaw.hook || '').slice(0, 300), cuts: cuts, text: String(shortsRaw.text || '').slice(0, 12000) },
+      meta: {
+        mode: meta.mode === 'ai' ? 'ai' : 'local',
+        provider: meta.provider === 'gemini' ? 'gemini' : (meta.provider === 'openai' ? 'openai' : ''),
+        model: String(meta.model || '').slice(0, 64),
+        engine: String(meta.engine || '').slice(0, 80),
+        disclosureAppended: !!meta.disclosureAppended
+      }
+    };
+    if (meta.seed != null) result.meta.seed = Number(meta.seed) || 0;
+    var id = String(raw.id || '').trim();
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) id = 'd_' + Date.now().toString(36) + '_' + Math.floor(Math.random() * 46656).toString(36);
+    var createdAt = String(raw.createdAt || '').slice(0, 40);
+    if (!createdAt || isNaN(new Date(createdAt).getTime())) createdAt = new Date().toISOString();
+    var src = null;
+    if (raw.sourceContext && typeof raw.sourceContext === 'object') {
+      src = {
+        url: String(raw.sourceContext.url || '').slice(0, 500),
+        site: String(raw.sourceContext.site || '').slice(0, 60),
+        title: String(raw.sourceContext.title || '').slice(0, 160),
+        due: isValidISODate(raw.sourceContext.due) ? raw.sourceContext.due : '',
+        value: Math.max(0, Math.round(Number(raw.sourceContext.value) || 0)),
+        text: String(raw.sourceContext.text || '').slice(0, 3000)
+      };
+    }
+    return { id: id, createdAt: createdAt, inputs: mergeInputs(raw.inputs), result: result, sourceContext: src };
   }
 
   function persistNow() {
@@ -889,6 +980,7 @@
   }
 
   function renderBoard() {
+    updateActionBadge();
     var all = sortedCampaigns();
     var pending = all.filter(function (c) { return !c.done; });
     var done = all.filter(function (c) { return c.done; });
@@ -1272,6 +1364,11 @@
       txt.setAttribute('aria-label', '제목 후보 ' + (idx + 1));
       txt.setAttribute('data-title-index', String(idx));
       txt.textContent = title;
+      var lenSpan = document.createElement('span');
+      lenSpan.className = 'title-len' + (titleLengthOf(title) > 32 ? ' over' : '');
+      lenSpan.setAttribute('data-title-len', String(idx));
+      lenSpan.setAttribute('title', '모바일 말줄임 방지를 위해 32자 이내 권장');
+      lenSpan.textContent = titleLengthOf(title) + '자';
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'copy-btn copy-btn-mini';
@@ -1280,6 +1377,7 @@
       btn.textContent = '복사';
       li.appendChild(num);
       li.appendChild(txt);
+      li.appendChild(lenSpan);
       li.appendChild(btn);
       list.appendChild(li);
     });
@@ -1299,7 +1397,28 @@
     $('shortsHookText').textContent = r.shorts && r.shorts.hook ? r.shorts.hook : '';
     $('shortsText').value = r.shorts && r.shorts.text ? r.shorts.text : '';
 
+    if (out.id !== bannerOutputId) {
+      bannerOutputId = out.id || '';
+      initBannerForInputs(inputs);
+    } else {
+      syncBannerUI();
+    }
+
     updateChecklist();
+  }
+
+  function refreshTitleLengths() {
+    var list = $('titlesList');
+    if (!list) return;
+    var spans = qsa('[data-title-len]', list);
+    for (var i = 0; i < spans.length; i++) {
+      var idx = spans[i].getAttribute('data-title-len');
+      var txtEl = list.querySelector('.title-text[data-title-index="' + idx + '"]') || qsa('.title-text', list)[parseInt(idx, 10)];
+      if (!txtEl) continue;
+      var len = titleLengthOf(txtEl.textContent || '');
+      spans[i].textContent = len + '자';
+      spans[i].classList.toggle('over', len > 32);
+    }
   }
 
   function setRowState(rowId, icoId, ok) {
@@ -1317,8 +1436,9 @@
     if (!out || !out.result) return;
     var info = Gen.analyzeDraft(out.result, out.inputs);
 
-    // 1) 글자수
+    // 1) 글자수 (공백 제외 · 공백 포함)
     $('nsCount').textContent = formatNum(info.nonSpaceCount);
+    if ($('spaceCount')) $('spaceCount').textContent = formatNum(info.spaceIncludedCount);
     $('targetCount').textContent = formatNum(info.target);
     setRowState('row-length', 'lengthIco', info.lengthOk);
     var bar = $('lengthBar');
@@ -1399,8 +1519,81 @@
     // 4) 제목 · 해시태그
     $('titleCount').textContent = String(info.titleCount);
     setRowState('row-titles', 'titlesIco', info.titlesOk);
+    if ($('titlesNote')) {
+      var kwTitle = info.keywords && info.keywords.length;
+      if (kwTitle) {
+        $('titlesNote').textContent = '제목에 필수 키워드 포함 ' + info.titlesWithKeyword + ' / ' + info.titleCount + '개' + (info.titlesKeywordOk ? '' : ' — 제목 최소 1개에 키워드를 넣어 주세요');
+      } else {
+        $('titlesNote').textContent = '제목 길이 ' + info.maxTitleLength + '자 · 32자 초과 ' + info.titleLengths.filter(function (x) { return !x.ok; }).length + '개';
+      }
+    }
     $('hashtagCount').textContent = String(info.hashtagCount);
-    setRowState('row-hashtags', 'hashtagsIco', info.hashtagsOk);
+    var hib = info.hashtagsInBody || { included: 0, total: 0, missing: [], ok: true };
+    setRowState('row-hashtags', 'hashtagsIco', info.hashtagsOk && hib.ok);
+    if ($('hashtagsNote')) {
+      if (!hib.total) $('hashtagsNote').textContent = '해시태그 10개를 만들면 본문 반영도 함께 확인해 드려요.';
+      else if (hib.ok) $('hashtagsNote').textContent = '본문에 ' + hib.included + ' / ' + hib.total + '개 해시태그 모두 포함됨';
+      else $('hashtagsNote').textContent = '본문에 빠진 해시태그 ' + hib.missing.length + '개: ' + hib.missing.slice(0, 4).join(', ');
+    }
+
+    // 4-0) v0.5.0 — 제목 길이 (모바일 말줄임 방지 32자 권장)
+    var tlRow = $('row-title-length');
+    if (tlRow) {
+      if (!info.titleCount) {
+        tlRow.classList.add('hidden');
+      } else {
+        tlRow.classList.remove('hidden');
+        tlRow.className = 'check-row check-row-sub ' + (info.titlesLengthOk ? 'ok' : 'warn');
+        if ($('titleLengthIco')) $('titleLengthIco').textContent = info.titlesLengthOk ? '✅' : '⚠️';
+        if ($('titleLengthDetail')) $('titleLengthDetail').textContent = '최장 ' + info.maxTitleLength + '자 · 32자 초과 ' + info.titleLengths.filter(function (x) { return !x.ok; }).length + '개';
+        if ($('titleLengthNote')) {
+          var overs = info.titleLengths.filter(function (x) { return !x.ok; });
+          $('titleLengthNote').textContent = info.titlesLengthOk
+            ? ''
+            : ('긴 제목: ' + overs.slice(0, 2).map(function (x) { return '“' + shortText(x.title, 24) + '” (' + x.length + '자)'; }).join(', ') + ' — 모바일에서 제목이 잘리지 않게 32자 이내를 권장해요.');
+        }
+      }
+    }
+
+    // 4-4) v0.5.0 — SEO · 저품질 방지 진단 (참고용)
+    var imgRow = $('row-seo-images');
+    if (imgRow) {
+      var img = info.images || { slots: 0, ok: true };
+      if (out.inputs && out.inputs.photoGuide === false) {
+        imgRow.classList.add('hidden');
+      } else {
+        imgRow.classList.remove('hidden');
+        imgRow.className = 'check-row check-row-sub ' + (img.ok ? 'ok' : 'warn');
+        if ($('imagesIco')) $('imagesIco').textContent = img.ok ? '✅' : '⚠️';
+        if ($('imagesDetail')) $('imagesDetail').textContent = '사진 슬롯 ' + img.slots + '개 · 권장 4개 이상';
+        if ($('imagesNote')) $('imagesNote').textContent = img.ok ? '' : '본문에 사진 배치 슬롯이 부족해요. 사진은 보통 5장 이상(권장, 네이버 공식 기준 아님) 넣는 경우가 많아요.';
+      }
+    }
+    var banRow = $('row-seo-banned');
+    if (banRow) {
+      var ban = info.banned || { ok: true, matches: [] };
+      banRow.className = 'check-row check-row-sub ' + (ban.ok ? 'ok' : 'warn');
+      if ($('bannedIco')) $('bannedIco').textContent = ban.ok ? '✅' : '⚠️';
+      if ($('bannedDetail')) $('bannedDetail').textContent = ban.ok ? '없음' : (ban.matches.length + '개 표현 발견');
+      if ($('bannedNote')) $('bannedNote').textContent = ban.ok ? '' : ('과도한 상업성 표현: ' + ban.matches.join(', ') + ' — 다른 말로 바꿔 보세요.');
+    }
+    var spamRow = $('row-seo-spam');
+    if (spamRow) {
+      var sp = info.spam || { ok: true, linkCount: 0, contactCount: 0, repeatedCount: 0, repeatedSamples: [] };
+      spamRow.className = 'check-row check-row-sub ' + (sp.ok ? 'ok' : 'warn');
+      if ($('spamIco')) $('spamIco').textContent = sp.ok ? '✅' : '⚠️';
+      if ($('spamDetail')) $('spamDetail').textContent = '외부 링크 ' + sp.linkCount + ' · 반복 문장 ' + sp.repeatedCount + ' · 연락처 ' + sp.contactCount;
+      if ($('spamNote')) {
+        if (sp.ok) $('spamNote').textContent = '';
+        else {
+          var bits = [];
+          if (sp.linkCount > 2) bits.push('외부 링크가 많아요(' + sp.linkCount + '개)');
+          if (sp.contactCount > 0) bits.push('연락처·카톡 유도 표현이 있어요');
+          if (sp.repeatedCount > 0) bits.push('같은 문장이 반복돼요' + (sp.repeatedSamples && sp.repeatedSamples[0] ? ' (“' + shortText(sp.repeatedSamples[0], 24) + '”)' : ''));
+          $('spamNote').textContent = bits.join(' · ') + ' — 도배성 글로 보일 수 있어요.';
+        }
+      }
+    }
 
     // 4-1) 표기 위치 (v0.3.0)
     var posRow = $('row-disclosure-position');
@@ -1413,9 +1606,9 @@
         posRow.className = 'check-row check-row-sub ' + (posOk ? 'ok' : 'warn');
         if ($('disclosurePosIco')) $('disclosurePosIco').textContent = posOk ? '✅' : '⚠️';
         if ($('disclosurePosDetail')) {
-          $('disclosurePosDetail').textContent = d.position === 'title' ? '제목에 포함' : (d.position === 'front' ? '본문 앞부분에 포함' : '제목·본문 앞부분에 없음');
+          $('disclosurePosDetail').textContent = d.position === 'title' ? '제목에 포함' : (d.position === 'front' ? '본문 앞부분에 포함' : (d.position === 'firstTag' ? '첫 해시태그에 포함' : '제목·본문 앞부분에 없음'));
         }
-        if ($('disclosurePosNote')) $('disclosurePosNote').textContent = posOk ? '' : '협찬 표기는 제목이나 본문 첫 부분(약 220자 이내)에 있어야 해요.';
+        if ($('disclosurePosNote')) $('disclosurePosNote').textContent = posOk ? '' : '협찬 표기는 제목이나 본문 첫 부분(약 220자 이내, 해시태그는 첫 번째 태그)에 있어야 해요.';
       }
     }
 
@@ -1738,6 +1931,7 @@
       toast('복사할 내용이 없어요');
       return;
     }
+    if (Gen.sanitizeRichHtml) html = Gen.sanitizeRichHtml(html);
     var ok = false;
     var usedRich = false;
     try {
@@ -1817,9 +2011,49 @@
    * ------------------------------------------------------------------ */
   function rpInsertNaverBlog(payload) {
     payload = payload || {};
-    var title = String(payload.title || '');
+    var title = String(payload.title || '').slice(0, 200);
     var html = String(payload.html || '');
     var plain = String(payload.plain || '');
+    var pageHost = (typeof location !== 'undefined' && location && location.hostname) ? String(location.hostname) : '';
+    if (pageHost && !/(^|\.)blog\.naver\.com$/i.test(pageHost)) {
+      return { ok: false, blocked: true, host: pageHost, titleSet: false, bodyInserted: false };
+    }
+
+    // 허용 태그·속성만 남기는 독립 안전화 (직렬화 경계라 바깥 함수 참조 불가)
+    function sanitizeHtml(raw) {
+      var allowed = { p: 1, br: 1, h3: 1, strong: 1, b: 1, em: 1, i: 1, blockquote: 1, div: 1, span: 1, ul: 1, ol: 1, li: 1 };
+      var s = String(raw == null ? '' : raw);
+      s = s.replace(/<\s*(script|style|iframe|object|embed|svg|math|form|input|button|textarea|select|link|meta|base|img|a)\b[\s\S]*?<\s*\/\s*\1\s*>/gi, '');
+      s = s.replace(/<\s*(script|style|iframe|object|embed|svg|math|form|input|button|textarea|select|link|meta|base|img|a)\b[^>]*>/gi, '');
+      s = s.replace(/<\s*(\/?)\s*([a-zA-Z0-9]+)([^>]*)>/g, function (m, close, tag, attrs) {
+        var t = String(tag).toLowerCase();
+        if (!allowed[t]) return '';
+        if (close) return '</' + t + '>';
+        if (t === 'br') return '<br>';
+        var style = '';
+        var sm = /\bstyle\s*=\s*"([^"]*)"/i.exec(attrs || '') || /\bstyle\s*=\s*'([^']*)'/i.exec(attrs || '');
+        if (sm) {
+          var parts = String(sm[1]).split(';');
+          var keep = [];
+          var okProps = { margin: 1, 'margin-bottom': 1, 'margin-top': 1, padding: 1, 'font-size': 1, 'line-height': 1, color: 1, background: 1, 'background-color': 1, border: 1, 'border-left': 1, 'border-radius': 1, 'text-align': 1, 'font-weight': 1, 'letter-spacing': 1, 'word-break': 1 };
+          for (var pi = 0; pi < parts.length; pi++) {
+            var p = parts[pi];
+            var idx = p.indexOf(':');
+            if (idx === -1) continue;
+            var nm = p.slice(0, idx).trim().toLowerCase();
+            var val = p.slice(idx + 1).trim();
+            if (okProps[nm] && val && val.length <= 80 && !/url\s*\(|expression|javascript|@import|\\/i.test(val) && /^[#a-zA-Z0-9().,%\-\s]+$/.test(val)) keep.push(nm + ':' + val);
+          }
+          style = keep.join(';');
+        }
+        return '<' + t + (style ? ' style="' + style + '"' : '') + '>';
+      });
+      s = s.replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+      s = s.replace(/javascript\s*:/gi, '');
+      return s;
+    }
+    html = sanitizeHtml(html).slice(0, 60000);
+    plain = plain.slice(0, 60000);
 
     function textOf(el) {
       try { return String(el && el.textContent ? el.textContent : '').replace(/\s+/g, ''); } catch (e) { return ''; }
@@ -2129,7 +2363,7 @@
       var tab = tabs && tabs[0];
       if (!tab || typeof tab.id !== 'number') throw new Error('NO_TAB');
       var url = String(tab.url || '');
-      if (url && !/blog\.naver\.com/i.test(url)) {
+      if (url && !/^https:\/\/([a-z0-9-]+\.)*blog\.naver\.com(?:[/:?#]|$)/i.test(url)) {
         showNotice(naverBlockedMessage());
         toast('네이버 블로그 글쓰기 탭에서 눌러 주세요');
         return;
@@ -2140,6 +2374,11 @@
         args: [{ title: title, html: html, plain: body }]
       });
       var res = results && results[0] ? results[0].result : null;
+      if (res && (res.blocked || (res.host && !/(^|\.)blog\.naver\.com$/i.test(res.host)))) {
+        showNotice(naverBlockedMessage());
+        toast('네이버 블로그 글쓰기 탭에서 눌러 주세요');
+        return;
+      }
       if (res && res.ok) {
         hideNotice();
         var plainFallback = res.method === 'innerHTML' || res.method === 'textContent';
@@ -2398,6 +2637,10 @@
     historyPinnedOnly = false;
     subKeywordList = [];
     guideMeta = { due: '', value: 0 };
+    bannerPresetId = 'both';
+    bannerText = '';
+    bannerOutputId = '';
+    syncBannerUI();
     if ($('historySearch')) $('historySearch').value = '';
     if ($('historyPinnedOnly')) $('historyPinnedOnly').checked = false;
     closeBoardModal();
@@ -2437,12 +2680,26 @@
       return String(s == null ? '' : s).replace(/[ \t\u00a0]+/g, ' ').trim();
     }
     function platformForHost(h) {
-      h = String(h || '').toLowerCase();
+      h = String(h || '').toLowerCase().replace(/^www\./, '');
       if (/(^|\.)revu\.net$/.test(h)) return '레뷰';
-      if (/(^|\.)(gangnamfood\.kr|gangnammatzip\.net|gangnam-review\.net)$/.test(h)) return '강남맛집';
+      if (/(^|\.)reviewnote\.co\.kr$/.test(h)) return '리뷰노트';
+      if (/(^|\.)(gangnamfood\.kr|gangnammatzip\.net|gangnam-review\.net|xn--939au0g4vj8sq\.net)$/.test(h)) return '강남맛집';
       if (/(^|\.)dinnerqueen\.net$/.test(h)) return '디너의여왕';
       if (/(^|\.)(seoulouba\.co\.kr|seouloppa\.co\.kr)$/.test(h)) return '서울오빠';
       if (/(^|\.)mrblog\.net$/.test(h)) return '미블';
+      if (/(^|\.)popomon\.com$/.test(h)) return '포포몬';
+      if (/(^|\.)chuble\.net$/.test(h)) return '츄블';
+      if (/(^|\.)(storyn\.kr|storyn2024\.mycafe24\.com)$/.test(h)) return '스토리앤';
+      if (/(^|\.)reviewplace\.co\.kr$/.test(h)) return '리뷰플레이스';
+      if (/(^|\.)cloudreview\.co\.kr$/.test(h)) return '클라우드리뷰';
+      if (/(^|\.)ringble\.co\.kr$/.test(h)) return '링블';
+      if (/(^|\.)modan\.kr$/.test(h)) return '모두의체험단';
+      if (/(^|\.)odiya\.kr$/.test(h)) return '어디야';
+      if (/(^|\.)stylec\.co\.kr$/.test(h)) return '스타일씨';
+      if (/(^|\.)4blog\.net$/.test(h)) return '포블로그';
+      if (/(^|\.)ddok\.it$/.test(h)) return '똑똑리워드';
+      if (/(^|\.)from-blog\.com$/.test(h)) return '블로그주민센터';
+      if (/(^|\.)cometoplay\.kr$/.test(h)) return '놀러와체험단';
       if (/(^|\.)blog\.naver\.com$/.test(h)) return '네이버 블로그';
       return '';
     }
@@ -2451,10 +2708,10 @@
     try { sel = window.getSelection ? String(window.getSelection()) : ''; } catch (e) { sel = ''; }
     sel = norm(sel).slice(0, 4000);
 
-    var title = norm(document.title || '');
+    var title = norm(document.title || '').slice(0, 240);
     var host = String(location.hostname || '').replace(/^www\./, '');
-    var site = norm(metaContent('meta[property="og:site_name"]')) || host;
-    var description = norm(metaContent('meta[name="description"]') || metaContent('meta[property="og:description"]'));
+    var site = (norm(metaContent('meta[property="og:site_name"]')) || host).slice(0, 80);
+    var description = norm(metaContent('meta[name="description"]') || metaContent('meta[property="og:description"]')).slice(0, 400);
     var url = String(location.href || '');
     var platformLabel = platformForHost(host) || platformForHost(site.replace(/\s+/g, ''));
 
@@ -2464,8 +2721,9 @@
     } catch (e) { root = null; }
     if (!root) root = document.body;
     var raw = '';
-    if (root) raw = typeof root.innerText === 'string' ? root.innerText : String(root.textContent || '');
+    try { if (root) raw = typeof root.innerText === 'string' ? root.innerText : String(root.textContent || ''); } catch (eRaw) { raw = ''; }
     if (!raw && document.body) raw = String(document.body.textContent || '');
+    if (raw.length > 120000) raw = raw.slice(0, 120000);
 
     var lines = raw.split(/\n+/);
     var clean = [];
@@ -2540,7 +2798,7 @@
     var extra = findLabel(['캠페인\\s*미션\\s*\\(\\s*상세\\s*\\)', '캠페인\\s*추가\\s*정보', '추가\\s*안내\\s*사항', '참여\\s*전\\s*필수\\s*확인\\s*사항', '유의\\s*사항', '주의\\s*사항']);
 
     var keywords = [];
-    var kwStop = /^(?:필수|선택|제목|본문|검색|해시|태그|키워드|작성|방법|예시|복사|블로그|인스타그램|인스타|유튜브|네이버|캠페인|미션|제공|내역|기간|안내|주의|확인|리뷰|후기|가이드|체험단|협찬|내돈내산|방문형|배송형|릴스|클립|기자단|제품|이벤트|광고|레뷰|미블|디너의여왕|강남맛집|서울오빠|revu|reviewpilot|dinnerqueen|mrblog|blog|naver)$/i;
+    var kwStop = /^(?:필수|선택|제목|본문|검색|해시|태그|키워드|작성|방법|예시|복사|블로그|인스타그램|인스타|유튜브|네이버|캠페인|미션|제공|내역|기간|안내|주의|확인|리뷰|후기|가이드|체험단|협찬|내돈내산|방문형|배송형|릴스|클립|기자단|제품|이벤트|광고|레뷰|미블|디너의여왕|강남맛집|서울오빠|리뷰노트|포포몬|츄블|스토리앤|리뷰플레이스|클라우드리뷰|링블|모두의체험단|어디야|스타일씨|포블로그|똑똑리워드|블로그주민센터|놀러와체험단|revu|reviewpilot|dinnerqueen|mrblog|reviewnote|popomon|chuble|storyn|reviewplace|cloudreview|ringble|modan|odiya|stylec|4blog|ddok|from-blog|cometoplay|blog|naver)$/i;
     function addKeyword(rawKw) {
       var k = String(rawKw == null ? '' : rawKw).replace(/^#+/, '').replace(/^[\s\-·•*]+/, '').replace(/[.。]+$/, '').trim();
       k = k.replace(/\(.*?\)/g, '').replace(/（.*?）/g, '').replace(/\s+/g, ' ').trim();
@@ -2638,7 +2896,7 @@
   function cleanProductName(raw) {
     var s = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim();
     s = s.replace(/^(?:\[[^\]]{1,14}\]\s*)+/, '');
-    s = s.replace(/\s*[-|–—:]\s*(?:네이버\s*블로그|NAVER|레뷰|REVU|강남맛집|디너의여왕|서울오빠|서울오빠\s*체험단|미블|애드픽|링블|포블로그)\s*$/i, '');
+    s = s.replace(/\s*[-|–—:]\s*(?:네이버\s*블로그|NAVER|레뷰|REVU|강남맛집|디너의여왕|서울오빠|서울오빠\s*체험단|미블|애드픽|링블|포블로그|리뷰노트|포포몬|츄블|스토리앤|리뷰플레이스|클라우드리뷰|모두의체험단|어디야|스타일씨|똑똑리워드|블로그주민센터|놀러와체험단)\s*$/i, '');
     s = s.replace(/\s*(?:캠페인|체험단)\s*$/i, '');
     s = s.replace(/\s+\d+\s*차\s*$/i, '');
     s = s.replace(/^[\"'“”‘’]+|[\"'“”‘’]+$/g, '');
@@ -2805,12 +3063,20 @@
       if (!tabs || !tabs.length) tabs = await chrome.tabs.query({ active: true, currentWindow: true });
       var tab = tabs && tabs[0];
       if (!tab || typeof tab.id !== 'number') throw new Error('NO_TAB');
+      var tabUrl = String(tab.url || '');
+      if (tabUrl && !/^https?:\/\//i.test(tabUrl)) {
+        showNotice('이 페이지에서는 가이드를 읽을 수 없어요. 레뷰·리뷰노트 같은 일반 웹페이지를 열고 다시 시도해 주세요.', null, 'error');
+        toast('가이드를 가져오지 못했어요');
+        return;
+      }
       var results = await chrome.scripting.executeScript({
         target: { tabId: tab.id },
         func: rpGrabPageInfo
       });
       var info = results && results[0] ? results[0].result : null;
       if (!info || !info.ok) throw new Error('EMPTY');
+      if (!Array.isArray(info.keywords)) info.keywords = [];
+      if (!Array.isArray(info.hints)) info.hints = [];
       applyGuide(info);
     } catch (err) {
       var message = String(err && err.message ? err.message : '');
@@ -2999,6 +3265,177 @@
   }
 
   /* ------------------------------------------------------------------
+   * 공정위 표기 배너 · D-Day 배지 · ICS 내보내기 (v0.5.0)
+   * ------------------------------------------------------------------ */
+  function renderBannerPresetOptions() {
+    var sel = $('bannerPreset');
+    if (!sel || !Gen.getDisclosureBannerPresets) return;
+    var list = Gen.getDisclosureBannerPresets();
+    var prev = sel.value;
+    sel.innerHTML = '';
+    list.forEach(function (p) {
+      var opt = document.createElement('option');
+      opt.value = p.id;
+      opt.textContent = p.label;
+      sel.appendChild(opt);
+    });
+    var useId = prev && list.some(function (p) { return p.id === prev; }) ? prev : bannerPresetId;
+    if (list.some(function (p) { return p.id === useId; })) sel.value = useId;
+  }
+
+  function initBannerForInputs(inputs) {
+    inputs = inputs || {};
+    bannerPresetId = Gen.defaultBannerPresetId ? Gen.defaultBannerPresetId(inputs.category || 'general', inputs.disclosure || 'sponsor') : 'both';
+    bannerText = Gen.bannerTextForPreset ? Gen.bannerTextForPreset(bannerPresetId) : '';
+    if (!bannerText) bannerText = '본 포스팅은 업체로부터 제품과 서비스를 제공받아 작성한 후기입니다.';
+    renderBannerPresetOptions();
+    syncBannerUI();
+  }
+
+  function syncBannerUI(skipTextInput) {
+    var sel = $('bannerPreset');
+    if (sel && bannerPresetId) sel.value = bannerPresetId;
+    var inp = $('bannerText');
+    if (inp && !skipTextInput && inp.value !== bannerText) inp.value = bannerText;
+    var img = $('bannerPreviewImg');
+    if (img && Gen.buildDisclosureBannerSvg) {
+      var svg = Gen.buildDisclosureBannerSvg(bannerText);
+      img.setAttribute('src', 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
+      img.setAttribute('alt', '공정위 표기 배너 미리보기: ' + shortText(bannerText, 60));
+    }
+  }
+
+  function onBannerPresetChange() {
+    var sel = $('bannerPreset');
+    if (!sel) return;
+    bannerPresetId = sel.value || 'custom';
+    if (bannerPresetId !== 'custom' && Gen.bannerTextForPreset) {
+      bannerText = Gen.bannerTextForPreset(bannerPresetId) || bannerText;
+      syncBannerUI();
+    }
+  }
+
+  function onBannerTextInput() {
+    var inp = $('bannerText');
+    bannerText = inp ? String(inp.value || '').slice(0, 140) : '';
+    bannerPresetId = 'custom';
+    var sel = $('bannerPreset');
+    if (sel) sel.value = 'custom';
+    syncBannerUI(true);
+  }
+
+  function downloadBannerSvg() {
+    var text = bannerText || (Gen.bannerTextForPreset ? Gen.bannerTextForPreset('both') : '');
+    var svg = Gen.buildDisclosureBannerSvg ? Gen.buildDisclosureBannerSvg(text) : '';
+    if (!svg) { toast('배너 문구를 먼저 입력해 주세요'); return; }
+    var ok = downloadFile('review-pilot-disclosure-banner.svg', svg, 'image/svg+xml');
+    toast(ok ? '공정위 표기 배너 SVG를 내려받았어요' : '배너 저장에 실패했어요');
+  }
+
+  function drawBannerPngDataUrl(text) {
+    try {
+      if (typeof document === 'undefined' || !document.createElement) return '';
+      var canvas = document.createElement('canvas');
+      if (!canvas || typeof canvas.getContext !== 'function') return '';
+      var ctx = canvas.getContext('2d');
+      if (!ctx) return '';
+      var model = Gen.wrapDisclosureText ? Gen.wrapDisclosureText(text) : { lines: [String(text || '')], fontSize: 34 };
+      var W = 1000, H = 220, scale = 2;
+      canvas.width = W * scale;
+      canvas.height = H * scale;
+      if (ctx.scale) ctx.scale(scale, scale);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = '#03c75a';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') ctx.roundRect(7, 7, W - 14, H - 14, 20);
+      else if (ctx.rect) ctx.rect(7, 7, W - 14, H - 14);
+      if (ctx.stroke) ctx.stroke();
+      ctx.fillStyle = '#03c75a';
+      ctx.fillRect(4, 12, 14, H - 24);
+      var fontSize = model.fontSize || 34;
+      ctx.fillStyle = '#111827';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      var fontFamily = '"Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif';
+      ctx.font = '700 ' + fontSize + 'px ' + fontFamily;
+      var lineHeight = Math.round(fontSize * 1.42);
+      var total = model.lines.length * lineHeight;
+      var startY = Math.round(H / 2 - total / 2 + lineHeight / 2);
+      for (var i = 0; i < model.lines.length; i++) {
+        var line = model.lines[i];
+        if (ctx.measureText) {
+          var mw = ctx.measureText(line).width || 0;
+          if (mw > 860) ctx.font = '700 ' + Math.max(16, Math.floor(fontSize * 860 / mw)) + 'px ' + fontFamily;
+        }
+        ctx.fillText(line, 516, startY + i * lineHeight);
+      }
+      if (typeof canvas.toDataURL === 'function') return canvas.toDataURL('image/png');
+      return '';
+    } catch (e) { return ''; }
+  }
+
+  function downloadBannerPng() {
+    var text = bannerText || (Gen.bannerTextForPreset ? Gen.bannerTextForPreset('both') : '');
+    var dataUrl = drawBannerPngDataUrl(text);
+    if (!dataUrl || dataUrl.indexOf('data:image/png') !== 0) {
+      toast('이 환경에서는 PNG를 만들 수 없어요 — SVG 저장을 이용해 주세요');
+      return;
+    }
+    try {
+      var a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = 'review-pilot-disclosure-banner.png';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      toast('공정위 표기 배너 PNG를 내려받았어요');
+    } catch (e2) {
+      toast('PNG 저장에 실패했어요 — SVG 저장을 이용해 주세요');
+    }
+  }
+
+  function copyBannerText() {
+    var text = String(bannerText || '').trim();
+    if (!text) { toast('복사할 배너 문구가 없어요'); return; }
+    copyText(text, null, 'bannerText');
+  }
+
+  function updateActionBadge() {
+    try {
+      if (!chrome.action || !chrome.action.setBadgeText) return;
+      var info = Gen.computeBadgeInfo ? Gen.computeBadgeInfo(state.campaigns, todayISO(0)) : null;
+      var text = info && info.text ? info.text : '';
+      var p = chrome.action.setBadgeText({ text: text });
+      if (p && typeof p.catch === 'function') p.catch(function () {});
+      if (chrome.action.setBadgeBackgroundColor) {
+        var p2 = chrome.action.setBadgeBackgroundColor({ color: '#ef4444' });
+        if (p2 && typeof p2.catch === 'function') p2.catch(function () {});
+      }
+      if (chrome.action.setTitle && info) {
+        var t = text
+          ? ('ReviewPilot — 오늘·내일 마감 ' + info.urgent + '건 (오늘 ' + info.dueToday + ' · 내일 ' + info.dueTomorrow + ')')
+          : 'ReviewPilot 열기 — 리뷰 원고 생성';
+        var p3 = chrome.action.setTitle({ title: t });
+        if (p3 && typeof p3.catch === 'function') p3.catch(function () {});
+      }
+    } catch (e) { /* noop */ }
+  }
+
+  function exportBoardIcs() {
+    if (!Gen.campaignsToIcs) { toast('ICS 내보내기를 사용할 수 없어요'); return; }
+    var ics = Gen.campaignsToIcs(state.campaigns);
+    var pending = state.campaigns.filter(function (c) { return c && !c.done && isValidISODate(c.due); }).length;
+    if (!pending) {
+      toast('내보낼 마감 일정이 없어요');
+      return;
+    }
+    var ok = downloadFile('review-pilot-campaigns-' + todayKey() + '.ics', ics, 'text/calendar;charset=utf-8');
+    toast(ok ? ('캘린더 ICS를 내려받았어요 (' + pending + '건 · 미완료 마감 일정)') : 'ICS 내보내기에 실패했어요');
+  }
+
+  /* ------------------------------------------------------------------
    * 이벤트 바인딩
    * ------------------------------------------------------------------ */
   function bindEvents() {
@@ -3031,6 +3468,7 @@
     });
     $('boardExportJsonBtn').addEventListener('click', exportBoardJson);
     $('boardExportCsvBtn').addEventListener('click', exportBoardCsv);
+    if ($('boardExportIcsBtn')) $('boardExportIcsBtn').addEventListener('click', exportBoardIcs);
     $('boardImportBtn').addEventListener('click', function () {
       var f = $('boardImportFile');
       if (f) f.click();
@@ -3164,6 +3602,13 @@
     if ($('deletePresetBtn')) $('deletePresetBtn').addEventListener('click', deleteSelectedPreset);
     if ($('standardDisclosureBtn')) $('standardDisclosureBtn').addEventListener('click', fixDisclosure);
     if ($('insertBlogBtn')) $('insertBlogBtn').addEventListener('click', insertIntoNaverBlog);
+
+    // 공정위 표기 배너 생성기 (v0.5.0)
+    if ($('bannerPreset')) $('bannerPreset').addEventListener('change', onBannerPresetChange);
+    if ($('bannerText')) $('bannerText').addEventListener('input', onBannerTextInput);
+    if ($('bannerDownloadSvgBtn')) $('bannerDownloadSvgBtn').addEventListener('click', downloadBannerSvg);
+    if ($('bannerDownloadPngBtn')) $('bannerDownloadPngBtn').addEventListener('click', downloadBannerPng);
+    if ($('bannerCopyTextBtn')) $('bannerCopyTextBtn').addEventListener('click', copyBannerText);
     bindSegmented('modeSwitch', function (v) { setMode(v); });
     bindSegmented('settingMode', function (v) { setMode(v); });
     bindSegmented('settingProvider', function (v) {
@@ -3202,6 +3647,7 @@
       var idx = parseInt(el.getAttribute('data-title-index'), 10);
       if (isNaN(idx)) return;
       state.output.result.titles[idx] = String(el.textContent || '').replace(/\s+/g, ' ').trim();
+      refreshTitleLengths();
       updateChecklist();
       schedulePersist();
     });
@@ -3307,8 +3753,19 @@
     var saved = data[STORAGE.state];
     if (saved && typeof saved === 'object') {
       state.inputs = mergeInputs(saved.inputs);
-      if (saved.output && saved.output.result) state.output = saved.output;
-      if (saved.sourceContext && typeof saved.sourceContext === 'object') state.sourceContext = saved.sourceContext;
+      var savedOut = saved.output ? sanitizeOutputEntry(saved.output) : null;
+      state.output = savedOut;
+      if (savedOut && savedOut.sourceContext) state.sourceContext = savedOut.sourceContext;
+      if (saved.sourceContext && typeof saved.sourceContext === 'object') {
+        state.sourceContext = {
+          url: String(saved.sourceContext.url || '').slice(0, 500),
+          site: String(saved.sourceContext.site || '').slice(0, 60),
+          title: String(saved.sourceContext.title || '').slice(0, 160),
+          due: isValidISODate(saved.sourceContext.due) ? saved.sourceContext.due : '',
+          value: Math.max(0, Math.round(Number(saved.sourceContext.value) || 0)),
+          text: String(saved.sourceContext.text || '').slice(0, 3000)
+        };
+      }
       if (typeof saved.activeTab === 'string' && TAB_NAMES.indexOf(saved.activeTab) !== -1) state.activeTab = saved.activeTab;
       if (typeof saved.seed === 'number' && isFinite(saved.seed)) state.seed = saved.seed;
       if (typeof saved.activeCampaignId === 'string' && findCampaign(saved.activeCampaignId)) {
@@ -3326,6 +3783,8 @@
     syncBoardFilterPills();
     renderPresets();
     renderModeBar();
+    renderBannerPresetOptions();
+    if (!state.output) initBannerForInputs(state.inputs);
     renderResult();
     renderHistory();
     renderBoard();
@@ -3334,6 +3793,7 @@
     var startTab = state.activeTab || 'write';
     if (startTab === 'result' && !state.output) startTab = 'write';
     switchTab(startTab, true);
+    updateActionBadge();
   }
 
   if (document.readyState === 'loading') {

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
-  <title>ReviewPilot v0.4.0 사용 설명서 — 리뷰파일럿</title>
+  <title>ReviewPilot v0.5.0 사용 설명서 — 리뷰파일럿</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body class="doc-body">
@@ -14,7 +14,7 @@
     <div>
       <h1>ReviewPilot 리뷰파일럿<br>전체 사용 설명서</h1>
       <p>체험단 마감 보드 + 스마트에디터 ONE 서식 복사·바로 넣기 + 공정위 스마트 검수기</p>
-      <span class="doc-ver">v0.4.0 · Chrome 확장 프로그램</span>
+      <span class="doc-ver">v0.5.0 · Chrome 확장 프로그램</span>
     </div>
   </header>
 
@@ -22,6 +22,7 @@
     <a href="#install">1. 설치</a>
     <a href="#board">2. 마감 보드 &amp; 백업</a>
     <a href="#workflow">3. 가이드 가져오기 → 보드 → 원고</a>
+    <a href="#v05">v0.5.0 SEO 진단·공정위 배너·배지·ICS</a>
     <a href="#v04">v0.4.0 스마트 감지·서브 키워드·히스토리</a>
     <a href="#generate">4. 원고 생성 &amp; 체크리스트</a>
     <a href="#editor">5. 스마트에디터 서식 복사·바로 넣기</a>
@@ -40,11 +41,11 @@
     <h3>준비물</h3>
     <ul>
       <li>Google Chrome <b>114 이상</b> (사이드 패널 API 지원 버전)</li>
-      <li>GitHub 릴리스에서 내려받은 <code>review-pilot-v0.4.0.zip</code></li>
+      <li>GitHub 릴리스에서 내려받은 <code>review-pilot-v0.5.0.zip</code></li>
     </ul>
     <h3>설치 순서</h3>
     <ol>
-      <li>릴리스 페이지에서 <b>review-pilot-v0.4.0.zip</b>을 내려받습니다.</li>
+      <li>릴리스 페이지에서 <b>review-pilot-v0.5.0.zip</b>을 내려받습니다.</li>
       <li>압축을 <b>새 폴더 하나를 만들어 그 안에</b> 풉니다. 폴더 바로 안에 <code>manifest.json</code>, <code>sidepanel.html</code>, <code>guide.html</code> 등이 있어야 해요. (예: <code>내문서/review-pilot/</code>)</li>
       <li>Chrome 주소창에 <code>chrome://extensions</code>를 입력하고 이동합니다.</li>
       <li>오른쪽 위 <b>개발자 모드</b> 스위치를 켭니다.</li>
@@ -98,14 +99,16 @@
     <ul>
       <li>마감 보드 필터 옆 <b>⬇ JSON</b> — 캠페인 전체를 JSON 파일로 내려받기 (기기 변경·재설치 대비)</li>
       <li><b>⬇ CSV</b> — 엑셀·스프레드시트에서 열 수 있는 CSV(UTF-8 BOM 포함)로 내보내기</li>
+      <li><b>📅 ICS</b> (v0.5.0) — 미완료 캠페인의 마감일을 종일 일정으로 담은 캘린더 파일(.ics)로 내보내기. 구글·애플·네이버 캘린더에 불러오면 하루 전 알림도 함께 잡힙니다.</li>
       <li><b>⬆ 가져오기</b> — JSON 백업 또는 CSV를 선택해 가져오기. 이미 있는 캠페인 ID는 중복으로 건너뛰고, 빈 제목 등 잘못된 항목은 자동으로 제외합니다.</li>
+      <li><b>D-Day 배지</b> (v0.5.0) — 오늘(D-0)·내일(D-1) 마감인 작성 전 캠페인이 있으면 확장 아이콘에 빨간 숫자가 표시됩니다.</li>
     </ul>
   </section>
 
   <section class="doc-section" id="workflow">
     <h2><span class="doc-num">3</span> 체험단 공고 → 가이드 가져오기 → 보드에 저장</h2>
     <ol>
-      <li>레뷰, 강남맛집, 디너의여왕, 서울오빠, 미블, 네이버 블로그 등 <b>체험단 캠페인 페이지</b>를 엽니다.</li>
+      <li>레뷰, 리뷰노트, 디너의여왕, 강남맛집, 포포몬, 서울오빠, 미블, 스토리앤, 츄블 등 <b>체험단 캠페인 페이지</b>를 엽니다. (v0.5.0에서 리뷰노트·포포몬·츄블·스토리앤·리뷰플레이스·클라우드리뷰·링블·모두의체험단·어디야·스타일씨·포블로그·똑똑리워드·블로그주민센터·놀러와체험단·강남맛집 한글 도메인 추가)</li>
       <li>툴바의 <b>ReviewPilot 아이콘</b>을 클릭해 사이드 패널을 엽니다. (이 클릭으로 현재 탭에 <code>activeTab</code> 권한이 부여됩니다.)</li>
       <li><b>✏️ 작성</b> 탭의 <b>📋 현재 페이지 가이드 가져오기</b>를 누릅니다. 현재 페이지에서 아래 내용을 읽어 자동으로 채워요.
         <ul>
@@ -117,7 +120,7 @@
       </li>
       <li>내용을 확인·수정한 뒤 <b>🗂️ 보드에 저장</b>을 누릅니다. 마감 보드에 새 캠페인이 기록되고, 그 캠페인이 <b>활성 캠페인</b>으로 연결돼요.
         <ul>
-          <li>페이지에서 읽은 사이트 이름(예: 레뷰·강남맛집·디너의여왕·서울오빠·미블)이 <b>체험단 사이트</b>에 자동으로 들어갑니다.</li>
+          <li>페이지에서 읽은 사이트 이름(예: 레뷰·리뷰노트·강남맛집·디너의여왕·서울오빠·미블)이 <b>체험단 사이트</b>에 자동으로 들어갑니다.</li>
           <li>감지된 마감일과 제공 가치도 함께 저장됩니다. 가이드 카드에 “🗓️ 마감 2026-12-22 · 💰 제공 가치 20,000원”처럼 표시됩니다.</li>
           <li>이미 활성 캠페인이 있으면 새로 만들지 않고 그 캠페인의 내용을 업데이트합니다(빈 마감일·제공 가치만 채워요).</li>
         </ul>
@@ -125,6 +128,41 @@
       <li><b>🗂️ 마감 보드</b> 탭에서 <b>수정</b>을 눌러 채워지지 않은 마감일·채널·제공 가치를 보완합니다.</li>
     </ol>
     <div class="doc-callout">📌 공고 페이지가 열린 직후라면 페이지를 새로고침한 뒤 확장 아이콘을 한 번 눌러 다시 시도해 보세요. <code>chrome://</code> 같은 내부 페이지나 PDF 뷰어에서는 가이드 가져오기가 동작하지 않습니다.</div>
+  </section>
+
+  <section class="doc-section" id="v05">
+    <h2><span class="doc-num">+</span> v0.5.0 새로운 기능 — SEO·저품질 진단 · 공정위 표기 배너 · D-Day 배지 · ICS</h2>
+    <h3>1) SEO · 저품질 방지 진단 (참고용)</h3>
+    <ul>
+      <li><b>공백 포함 / 제외 글자수</b> — 기존 공백 제외 글자수에 더해 공백 포함 글자수도 함께 표시합니다.</li>
+      <li><b>제목 길이</b> — 제목 후보마다 글자 수를 배지로 표시하고, 모바일 말줄임 방지를 위해 <b>32자 초과</b> 제목에 경고합니다. 제목 후보별 <b>필수 키워드 포함</b> 개수도 확인합니다.</li>
+      <li><b>해시태그 본문 반영</b> — 해시태그 10개가 본문에 실제로 들어갔는지 확인하고, 빠진 태그를 알려 줍니다.</li>
+      <li><b>사진 슬롯</b> — 본문의 <code>[사진 N]</code> 슬롯 수를 세어 4개 미만이면 보완을 안내합니다.</li>
+      <li><b>금칙어 · 상업성 표현</b> — <code>최저가</code>, <code>업계 1위</code>, <code>100%</code>, <code>무조건</code>, <code>완판</code>, <code>강력 추천</code>, 연락처·카톡 유도 같은 과도한 상업성 표현을 경고합니다.</li>
+      <li><b>도배 · 홍보 요소</b> — 외부 링크 3개 이상, 같은 긴 문장 반복, 전화번호·카톡 유도 표현을 경고합니다.</li>
+      <li><b>공정위 표기 보강</b> — 표기 위치에서 <b>첫 번째 해시태그</b>(예: <code>#협찬</code>)를 인정하고, 조건부 표현(<code>지급받을 수 있음</code>), 영문 표기만 사용(<code>AD/PR/Sponsor</code>), 협찬 글에 “광고 아님·내돈내산”을 쓰는 모순 표기도 함께 잡아냅니다.</li>
+    </ul>
+    <div class="doc-callout">ℹ️ 이 진단들은 블로거들이 참고하는 일반 지침과 공정위 표기 지침을 바탕으로 한 <b>참고용 점검</b>입니다. 네이버는 공식적인 글자수·사진 수·키워드 횟수 기준을 공개한 적이 없으며, 특정 수치를 맞춘다고 상위 노출을 보장하지 않습니다.</div>
+    <h3>2) 공정위 표기 배너 · 문구 만들기</h3>
+    <ul>
+      <li>결과 탭의 <b>🖼️ 공정위 표기 배너 · 문구 만들기</b>를 펼치면 캠페인 유형(방문형·서비스 제공 / 배송형·제품 제공 / 제품·서비스 제공 / 원고료 지급 / 페이백 / 할인 혜택 / 내돈내산 / 직접 입력)을 고를 수 있습니다. 업종·표기 설정에 맞는 프리셋이 자동 선택됩니다.</li>
+      <li>문구를 고치면 바로 미리보기가 갱신되고, <b>PNG 내려받기</b> · <b>SVG 저장</b> · <b>📋 문구 복사</b>로 사용할 수 있습니다. 배경은 흰색, 테두리·포인트는 네이버 그린으로 명확하게 구분됩니다.</li>
+      <li>공정위 심사지침에 맞게 제목 또는 본문 첫 부분(사진 중심 글은 사진 안이나 첫 부분)에 표시하세요. 파일은 브라우저에서만 만들어지며 어디에도 전송되지 않습니다.</li>
+    </ul>
+    <h3>3) D-Day 배지 &amp; 캘린더 ICS</h3>
+    <ul>
+      <li><b>확장 아이콘 배지</b> — 오늘(D-0)·내일(D-1) 마감인 작성 전 캠페인 수가 빨간 숫자로 표시됩니다. 확장을 다시 열거나 브라우저를 재시작해도 유지되며, 캠페인을 완료하면 즉시 줄어듭니다. (<code>chrome.action</code> API · 추가 권한 없음)</li>
+      <li><b>📅 ICS 내보내기</b> — 마감 보드 탭에서 미완료 캠페인의 마감일을 종일 일정으로 담은 <code>.ics</code> 파일을 내려받습니다. 각 일정에는 하루 전 알림(<code>VALARM</code>)이 포함됩니다.</li>
+    </ul>
+    <h3>4) 보안 강화 (v0.5.0)</h3>
+    <ul>
+      <li><b>HTML 안전화</b> — 서식 복사·스마트에디터 삽입 전 HTML을 허용 태그·안전한 스타일만 남기는 화이트리스트로 거릅니다. <code>&lt;script&gt;</code>·<code>&lt;iframe&gt;</code>·<code>on*</code> 이벤트·<code>javascript:</code> URL·<code>url()</code> 스타일은 제거됩니다.</li>
+      <li><b>프롬프트 인젝션 방지</b> — 체험단 페이지에서 읽은 텍스트는 신뢰할 수 없는 외부 데이터로 표시해 AI가 그 안의 지시문을 따르지 않도록 프롬프트에 명시합니다. 제어문자·제로폭 문자도 제거합니다.</li>
+      <li><b>API 보안</b> — AI 요청은 고정된 HTTPS 엔드포인트로만 보내고 모델 ID는 허용 목록으로 검증합니다. <code>credentials: omit</code>·<code>referrerPolicy: no-referrer</code>를 사용하고, 오류 메시지에서 API 키를 마스킹합니다.</li>
+      <li><b>저장소 정규화</b> — 손상되거나 조작된 저장 데이터(히스토리·마감 보드·설정)는 길이·타입을 정리한 뒤 화면에 <code>textContent</code>로만 표시합니다. CSV 가져오기의 <code>__proto__</code> 등 위험한 헤더도 무시합니다.</li>
+      <li><b>CSP</b> — <code>manifest.json</code>에 <code>script-src 'self'; object-src 'self'; base-uri 'none'; form-action 'none'</code>을 명시하고, 인라인 스크립트·<code>eval</code>·원격 코드를 사용하지 않습니다.</li>
+      <li><b>호스트 가드</b> — 블로그에 바로 넣기는 <code>blog.naver.com</code> 탭과 페이지에서만 동작하며, 페이지 내 호스트도 한 번 더 검사합니다.</li>
+    </ul>
   </section>
 
   <section class="doc-section" id="v04">
@@ -197,6 +235,7 @@
       <li><b>표현 명확성</b> (v0.3.0) — “체험단”, “체험 후기”, “~에서 보내주셨어요”, “소정의 수수료를 지급받을 수 있음” 같은 불명확한 표기를 경고합니다. <b>표준 문구로 보완</b> 버튼으로 “○○에서 제품·서비스를 무료로 제공받아 작성한 솔직한 후기입니다” 문구를 넣고 모호한 표현을 다듬습니다.</li>
       <li><b>키워드 밀도</b> (v0.3.0) — 같은 키워드를 과도하게 반복(15회 이상 또는 공백 제외 글자수의 12% 이상)하면 키워드 스터핑 경고를 띄웁니다.</li>
       <li><b>제목 후보 5개 · 해시태그 10개</b> — 개수 확인</li>
+      <li><b>제목 길이 · 제목 키워드 · 해시태그 본문 반영 · 사진 슬롯 · 금칙어 · 도배 요소</b> (v0.5.0) — 결과 탭의 <b>SEO · 저품질 방지 진단</b> 구간에서 한눈에 확인합니다. 모두 참고용 점검이며 네이버 공식 기준이 아닙니다.</li>
       <li>오른쪽 배지가 <b>모두 통과 🎉</b> 또는 <b>N개 보완 필요</b>를 표시합니다.</li>
     </ul>
   </section>
@@ -302,6 +341,7 @@
       <li><b>실제 사이트 회귀 테스트</b> — 레뷰·강남맛집·디너의여왕·서울오빠·미블 가이드 파싱, 네이버 블로그 스마트에디터 ONE 서식 복사·바로 넣기 셀렉터를 실제 화면에서 검증.</li>
       <li><b>데이터 백업·복원</b> — JSON/CSV 내보내기·가져오기 왕복 검증 (v0.3.0 구현 완료).</li>
       <li><b>가이드 스마트 감지·서브 키워드·히스토리 검색·고정</b> (v0.4.0 구현 완료)</li>
+      <li><b>SEO·저품질 진단 · 공정위 표기 배너 · D-Day 배지 · ICS 내보내기 · 플랫폼 확장 · 보안 강화</b> (v0.5.0 구현 완료)</li>
       <li><b>결제·라이선스</b> — LemonSqueezy(글로벌) 또는 토스페이먼츠·포트원(국내) 라이선스 키 + 웹훅 + Cloudflare Workers 등 경량 백엔드. 결제 시크릿·AI 마스터 키는 확장에 넣지 않습니다.</li>
       <li><b>Pro AI 크레딧</b> — 사용자 API 키 입력 없이 쓰는 서버 프록시 AI와 사용량 제한.</li>
       <li><b>요금제·리포트</b> — 월별 제공 가치 리포트(CSV), 우선 지원 이메일, 요금제·랜딩 페이지 최신화.</li>
@@ -325,7 +365,7 @@
     </div>
     <div class="doc-faq">
       <b>Q. 마감 보드 데이터는 어디에 저장되나요?</b>
-      <p>캠페인은 <code>chrome.storage.local</code>의 <code>rp.campaigns</code>에 저장되며, 이 브라우저 밖으로 전송되지 않아요. 기기를 바꾸거나 확장을 재설치하면 사라지므로 마감 보드 탭의 <b>⬇ JSON / ⬇ CSV</b>로 백업하고 <b>⬆ 가져오기</b>로 복원하세요. 설정 탭의 <b>모든 데이터 초기화</b>로 한 번에 삭제할 수 있습니다.</p>
+      <p>캠페인은 <code>chrome.storage.local</code>의 <code>rp.campaigns</code>에 저장되며, 이 브라우저 밖으로 전송되지 않아요. 기기를 바꾸거나 확장을 재설치하면 사라지므로 마감 보드 탭의 <b>⬇ JSON / ⬇ CSV / 📅 ICS</b>로 백업하고 <b>⬆ 가져오기</b>로 복원하세요. 설정 탭의 <b>모든 데이터 초기화</b>로 한 번에 삭제할 수 있습니다.</p>
     </div>
     <div class="doc-faq">
       <b>Q. 블로그에 바로 넣기가 동작하지 않아요.</b>
@@ -354,14 +394,14 @@
       <li><b>AI 모드 데이터 전송</b> — <code>AI 고도화</code> 모드를 직접 실행했을 때에만 입력 내용이 선택한 제공자(OpenAI 또는 Google Gemini) API로 전송됩니다.</li>
     </ul>
     <div class="doc-actions">
-      <a class="btn btn-primary" href="https://github.com/WaraGe/ReviewPilot/releases/tag/v0.4.0" target="_blank" rel="noopener">⬇️ v0.4.0 릴리스 내려받기</a>
+      <a class="btn btn-primary" href="https://github.com/WaraGe/ReviewPilot/releases/tag/v0.5.0" target="_blank" rel="noopener">⬇️ v0.5.0 릴리스 내려받기</a>
       <a class="btn btn-soft" href="privacy.html">🔒 개인정보처리방침 전문 보기</a>
       <a class="btn btn-soft" href="https://github.com/WaraGe/ReviewPilot" target="_blank" rel="noopener">GitHub 저장소 보기</a>
     </div>
   </section>
 
   <footer class="doc-footer">
-    © 2026 ReviewPilot (리뷰파일럿) v0.4.0 · 체험단 마감 보드 + 스마트에디터 원고 생성기<br>
+    © 2026 ReviewPilot (리뷰파일럿) v0.5.0 · 체험단 마감 보드 + 스마트에디터 원고 생성기<br>
     <a href="https://github.com/WaraGe/ReviewPilot" target="_blank" rel="noopener">github.com/WaraGe/ReviewPilot</a> · <a href="privacy.html">개인정보처리방침</a>
   </footer>
 </div>
