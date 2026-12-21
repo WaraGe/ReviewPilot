@@ -1,5 +1,5 @@
 /*!
- * ReviewPilot (리뷰파일럿) — generator.js  v0.1.0
+ * ReviewPilot (리뷰파일럿) — generator.js  v0.2.0
  * ------------------------------------------------------------------
  * 1) 무료 로컬 템플릿 엔진 (API 키 없이 즉시 동작)
  * 2) AI 고도화 모드 (OpenAI / Google Gemini 직접 호출)
@@ -10,7 +10,7 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '0.1.0';
+  var VERSION = '0.2.0';
   var FREE_AI_DAILY_LIMIT = 3;
 
   /* ------------------------------------------------------------------

@@ -1,6 +1,6 @@
 /*!
- * ReviewPilot (리뷰파일럿) — sidepanel.js  v0.1.0
- * 사이드 패널 UI: 작성 → 생성 → 실시간 체크리스트 → 복사 → 히스토리/설정
+ * ReviewPilot (리뷰파일럿) — sidepanel.js  v0.2.0
+ * 사이드 패널 UI: 마감 보드 ↔ 작성 → 생성 → 실시간 체크리스트 → 복사 → 히스토리/사용법/설정
  */
 (function () {
   'use strict';
@@ -43,6 +43,88 @@
     var d = new Date();
     return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
   }
+  function todayISO(offsetDays) {
+    var d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() + (offsetDays || 0));
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function formatWon(n) {
+    return formatNum(n) + '원';
+  }
+  function isValidISODate(s) {
+    return /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
+  }
+  function diffDays(dueStr) {
+    if (!isValidISODate(dueStr)) return null;
+    var parts = String(dueStr).split('-').map(Number);
+    var now = new Date();
+    now.setHours(0, 0, 0, 0);
+    var due = new Date(parts[0], parts[1] - 1, parts[2]);
+    if (isNaN(due.getTime())) return null;
+    return Math.round((due.getTime() - now.getTime()) / 86400000);
+  }
+  function ddayBadge(c) {
+    if (c && c.done) return { text: '완료', cls: 'b-green' };
+    var d = diffDays(c && c.due);
+    if (d === null) return { text: '일정 미정', cls: 'b-muted' };
+    if (d < 0) return { text: 'D+' + Math.abs(d) + ' 지남', cls: 'b-red' };
+    if (d === 0) return { text: '오늘 마감', cls: 'b-red' };
+    if (d === 1) return { text: 'D-1', cls: 'b-red' };
+    if (d <= 3) return { text: 'D-' + d, cls: 'b-amber' };
+    return { text: 'D-' + d, cls: 'b-muted' };
+  }
+
+  /* ------------------------------------------------------------------
+   * 마감 보드 캠페인 모델 (chrome.storage.local — rp.campaigns)
+   * ------------------------------------------------------------------ */
+  function newCampaignId(now) {
+    return 'c_' + (now || Date.now()).toString(36) + '_' + Math.floor(Math.random() * 46656).toString(36);
+  }
+  function findCampaign(id) {
+    if (!id) return null;
+    for (var i = 0; i < state.campaigns.length; i++) {
+      if (state.campaigns[i] && state.campaigns[i].id === id) return state.campaigns[i];
+    }
+    return null;
+  }
+  function sanitizeCampaigns(raw) {
+    if (!Array.isArray(raw)) return [];
+    var out = [];
+    var seen = {};
+    for (var i = 0; i < raw.length; i++) {
+      var c = raw[i];
+      if (!c || typeof c !== 'object') continue;
+      var title = String(c.title || '').trim().slice(0, 80);
+      if (!title) continue;
+      var id = String(c.id || '').trim() || newCampaignId(Date.now() + i);
+      if (seen[id]) id = newCampaignId(Date.now() + i) + '_' + out.length;
+      seen[id] = 1;
+      out.push({
+        id: id,
+        title: title,
+        due: isValidISODate(c.due) ? String(c.due) : '',
+        channel: CHANNELS.indexOf(c.channel) !== -1 ? c.channel : CHANNELS[0],
+        platform: String(c.platform || '').trim().slice(0, 40),
+        value: Math.max(0, Math.round(Number(c.value) || 0)),
+        keywords: String(c.keywords || '').trim().slice(0, 200),
+        note: String(c.note || '').trim().slice(0, 1200),
+        done: !!c.done,
+        createdAt: Number(c.createdAt) || Date.now(),
+        updatedAt: Number(c.updatedAt) || 0
+      });
+    }
+    return out;
+  }
+  function sortedCampaigns() {
+    return state.campaigns.slice().sort(function (a, b) {
+      if (!!a.done !== !!b.done) return a.done ? 1 : -1;
+      var da = a.due || '9999-12-31';
+      var db = b.due || '9999-12-31';
+      if (da !== db) return da < db ? -1 : 1;
+      return (b.createdAt || 0) - (a.createdAt || 0);
+    });
+  }
 
   /* ------------------------------------------------------------------
    * 저장소 / 기본값
@@ -51,9 +133,12 @@
     settings: 'rp.settings',
     usage: 'rp.usage',
     state: 'rp.state',
-    history: 'rp.history'
+    history: 'rp.history',
+    campaigns: 'rp.campaigns'
   };
   var MAX_HISTORY = 10;
+  var CHANNELS = ['네이버 블로그', '인스타 · 스레드', '쇼츠 · 릴스'];
+  var BOARD_FILTERS = ['all', 'todo', 'done'];
 
   var DEFAULT_SETTINGS = {
     mode: 'local',
@@ -66,6 +151,7 @@
     product: '',
     notes: '',
     keywords: '',
+    channel: '네이버 블로그',
     targetLength: 1000,
     disclosure: 'sponsor',
     tone: 'friendly'
@@ -77,6 +163,9 @@
     inputs: clone(DEFAULT_INPUTS),
     output: null,
     history: [],
+    campaigns: [],
+    activeCampaignId: null,
+    boardFilter: 'all',
     sourceContext: null,
     activeTab: 'write',
     seed: 1,
@@ -137,6 +226,7 @@
     if (typeof raw.notes === 'string') d.notes = raw.notes;
     if (typeof raw.keywords === 'string') d.keywords = raw.keywords;
     else if (Array.isArray(raw.keywords)) d.keywords = Gen.parseKeywords(raw.keywords).join(', ');
+    if (CHANNELS.indexOf(raw.channel) !== -1) d.channel = raw.channel;
     var t = parseInt(raw.targetLength, 10);
     if (t === 800 || t === 1000 || t === 1500) d.targetLength = t;
     if (raw.disclosure === 'sponsor' || raw.disclosure === 'self' || raw.disclosure === 'none') d.disclosure = raw.disclosure;
@@ -160,6 +250,7 @@
       inputs: state.inputs,
       output: state.output,
       sourceContext: state.sourceContext || null,
+      activeCampaignId: state.activeCampaignId || null,
       activeTab: state.activeTab,
       seed: state.seed
     }));
@@ -167,6 +258,7 @@
   function saveHistory() { safeSet(makeObj(STORAGE.history, state.history)); }
   function saveSettings() { safeSet(makeObj(STORAGE.settings, state.settings)); }
   function saveUsage() { safeSet(makeObj(STORAGE.usage, currentUsage())); }
+  function saveCampaigns() { safeSet(makeObj(STORAGE.campaigns, state.campaigns)); }
 
   var persistTimer = null;
   function schedulePersist() {
@@ -327,6 +419,7 @@
     $('product').value = state.inputs.product || '';
     $('notes').value = state.inputs.notes || '';
     $('keywords').value = state.inputs.keywords || '';
+    syncSegmented('channel', state.inputs.channel || CHANNELS[0]);
     syncSegmented('targetLength', state.inputs.targetLength);
     syncSegmented('disclosure', state.inputs.disclosure);
     syncSegmented('tone', state.inputs.tone);
@@ -339,6 +432,7 @@
       product: $('product').value.trim(),
       notes: $('notes').value,
       keywords: $('keywords').value,
+      channel: state.inputs.channel || CHANNELS[0],
       targetLength: state.inputs.targetLength,
       disclosure: state.inputs.disclosure,
       tone: state.inputs.tone
@@ -457,7 +551,7 @@
   /* ------------------------------------------------------------------
    * 탭 전환
    * ------------------------------------------------------------------ */
-  var TAB_NAMES = ['write', 'result', 'history', 'settings'];
+  var TAB_NAMES = ['write', 'board', 'result', 'history', 'guide', 'settings'];
   function switchTab(name, silent) {
     if (TAB_NAMES.indexOf(name) === -1) name = 'write';
     state.activeTab = name;
@@ -474,9 +568,425 @@
       try { window.scrollTo(0, 0); } catch (e) { /* noop */ }
       schedulePersist();
     }
+    if (name === 'board') renderBoard();
     if (name === 'history') renderHistory();
     if (name === 'result') updateChecklist();
     if (name === 'settings') renderSettings();
+    renderActiveCampaign();
+  }
+
+  /* ------------------------------------------------------------------
+   * 마감 보드 렌더링 · 모달 · 활성 캠페인
+   * ------------------------------------------------------------------ */
+  function syncBoardFilterPills() {
+    qsa('.board-pill').forEach(function (p) {
+      var active = p.getAttribute('data-filter') === state.boardFilter;
+      p.classList.toggle('active', active);
+      p.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+  }
+
+  function setBoardFilter(filter) {
+    if (BOARD_FILTERS.indexOf(filter) === -1) filter = 'all';
+    state.boardFilter = filter;
+    syncBoardFilterPills();
+    renderBoard();
+  }
+
+  function buildBoardItem(c) {
+    var b = ddayBadge(c);
+    var item = document.createElement('div');
+    item.className = 'board-item' + (c.done ? ' done' : '');
+    item.setAttribute('data-id', c.id);
+
+    var check = document.createElement('button');
+    check.type = 'button';
+    check.className = 'board-check';
+    check.setAttribute('data-board-toggle', c.id);
+    check.setAttribute('aria-label', c.done ? '완료 해제' : '완료 표시');
+    check.setAttribute('aria-pressed', c.done ? 'true' : 'false');
+    check.textContent = c.done ? '✓' : '';
+    item.appendChild(check);
+
+    var body = document.createElement('div');
+    body.className = 'board-item-body';
+
+    var top = document.createElement('div');
+    top.className = 'board-item-top';
+    var title = document.createElement('div');
+    title.className = 'board-item-title';
+    title.textContent = c.title;
+    var badge = document.createElement('span');
+    badge.className = 'badge ' + b.cls;
+    badge.textContent = b.text;
+    top.appendChild(title);
+    top.appendChild(badge);
+    body.appendChild(top);
+
+    var metaParts = [];
+    if (c.due) metaParts.push('📅 ' + c.due);
+    if (c.channel) metaParts.push('📣 ' + c.channel);
+    if (c.platform) metaParts.push('🏷️ ' + c.platform);
+    if (Number(c.value) > 0) metaParts.push('💰 ' + formatWon(c.value));
+    if (metaParts.length) {
+      var meta = document.createElement('div');
+      meta.className = 'board-item-meta';
+      metaParts.forEach(function (m) {
+        var s = document.createElement('span');
+        s.textContent = m;
+        meta.appendChild(s);
+      });
+      body.appendChild(meta);
+    }
+
+    var kws = Gen.parseKeywords ? Gen.parseKeywords(c.keywords) : String(c.keywords || '').split(',').map(function (v) { return v.trim(); }).filter(Boolean);
+    if (kws.length) {
+      var kwWrap = document.createElement('div');
+      kwWrap.className = 'board-kws';
+      kws.slice(0, 5).forEach(function (k) {
+        var chip = document.createElement('span');
+        chip.className = 'board-kw';
+        chip.textContent = '#' + String(k).replace(/\s+/g, '');
+        kwWrap.appendChild(chip);
+      });
+      body.appendChild(kwWrap);
+    }
+
+    if (c.note) {
+      var note = document.createElement('div');
+      note.className = 'board-note';
+      note.textContent = shortText(c.note, 140);
+      body.appendChild(note);
+    }
+
+    var actions = document.createElement('div');
+    actions.className = 'board-item-actions';
+    var writeBtn = document.createElement('button');
+    writeBtn.type = 'button';
+    writeBtn.className = 'btn btn-soft btn-sm';
+    writeBtn.setAttribute('data-board-write', c.id);
+    writeBtn.textContent = '✏️ 원고 쓰기';
+    var editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'btn btn-ghost btn-sm board-edit-btn';
+    editBtn.setAttribute('data-board-edit', c.id);
+    editBtn.textContent = '수정';
+    actions.appendChild(writeBtn);
+    actions.appendChild(editBtn);
+    body.appendChild(actions);
+
+    item.appendChild(body);
+    return item;
+  }
+
+  function renderBoard() {
+    var all = sortedCampaigns();
+    var pending = all.filter(function (c) { return !c.done; });
+    var done = all.filter(function (c) { return c.done; });
+    var totalValue = all.reduce(function (sum, c) { return sum + (Number(c.value) || 0); }, 0);
+
+    var tabBadge = $('boardCount');
+    if (tabBadge) tabBadge.textContent = String(pending.length);
+    if ($('boardPendingCount')) $('boardPendingCount').textContent = String(pending.length);
+    if ($('boardDoneCount')) $('boardDoneCount').textContent = done.length + '건';
+    if ($('boardTotalValue')) $('boardTotalValue').textContent = formatWon(totalValue);
+
+    var nearestEl = $('boardNearest');
+    var subEl = $('boardNearestSub');
+    if (nearestEl) {
+      if (pending.length === 0) {
+        nearestEl.textContent = all.length ? '모두 완료' : '-';
+        if (subEl) subEl.textContent = all.length ? '밀린 리뷰가 없어요! 🎉' : '등록된 마감 일정이 없어요';
+      } else {
+        var first = pending[0];
+        nearestEl.textContent = ddayBadge(first).text;
+        if (subEl) subEl.textContent = '다음 마감: ' + shortText(first.title, 22);
+      }
+    }
+
+    var shown = all.filter(function (c) {
+      if (state.boardFilter === 'todo') return !c.done;
+      if (state.boardFilter === 'done') return !!c.done;
+      return true;
+    });
+
+    var list = $('boardList');
+    if (!list) return;
+    list.innerHTML = '';
+    var empty = $('boardEmpty');
+    if (all.length === 0) {
+      if (empty) empty.classList.remove('hidden');
+      return;
+    }
+    if (empty) empty.classList.add('hidden');
+    if (shown.length === 0) {
+      var none = document.createElement('div');
+      none.className = 'empty-state board-filter-empty';
+      var t = document.createElement('p');
+      t.className = 'empty-title';
+      t.textContent = state.boardFilter === 'done' ? '아직 완료한 캠페인이 없어요' : '작성 전 캠페인이 없어요';
+      none.appendChild(t);
+      list.appendChild(none);
+      return;
+    }
+    shown.forEach(function (c) { list.appendChild(buildBoardItem(c)); });
+  }
+
+  function renderActiveCampaign() {
+    var bar = $('activeCampaignBar');
+    if (!bar) return;
+    var c = state.activeCampaignId ? findCampaign(state.activeCampaignId) : null;
+    var show = !!c && (state.activeTab === 'write' || state.activeTab === 'result');
+    bar.classList.toggle('hidden', !show);
+    if (!show) return;
+    $('activeCampaignTitle').textContent = c.title;
+    var parts = [];
+    if (c.due) parts.push(c.due + ' (' + ddayBadge(c).text + ')');
+    if (c.channel) parts.push(c.channel);
+    parts.push(c.done ? '완료됨' : '작성 전');
+    $('activeCampaignMeta').textContent = parts.join(' · ');
+    var doneBtn = $('activeCampaignDoneBtn');
+    if (doneBtn) {
+      doneBtn.textContent = c.done ? '✅ 완료됨' : '✅ 완료 처리';
+      doneBtn.disabled = !!c.done;
+    }
+  }
+
+  function toggleCampaignDone(id, forceDone) {
+    var c = findCampaign(id);
+    if (!c) return;
+    c.done = (forceDone == null) ? !c.done : !!forceDone;
+    c.updatedAt = Date.now();
+    saveCampaigns();
+    renderBoard();
+    renderActiveCampaign();
+    if (c.done) toast('「' + shortText(c.title, 18) + '」 완료로 표시했어요 ✓');
+    else toast('「' + shortText(c.title, 18) + '」 작성 전으로 돌렸어요');
+  }
+
+  function markActiveCampaignDone() {
+    var c = state.activeCampaignId ? findCampaign(state.activeCampaignId) : null;
+    if (!c) { toast('활성 캠페인이 없어요'); return; }
+    if (c.done) { toast('이미 완료된 캠페인이에요'); return; }
+    toggleCampaignDone(c.id, true);
+  }
+
+  function clearActiveCampaign() {
+    if (!state.activeCampaignId) return;
+    state.activeCampaignId = null;
+    persistNow();
+    renderActiveCampaign();
+    toast('활성 캠페인 연결을 해제했어요');
+  }
+
+  function startCampaignDraft(id) {
+    var c = findCampaign(id);
+    if (!c) return;
+    state.activeCampaignId = c.id;
+    state.inputs.product = c.title;
+    state.inputs.keywords = c.keywords || '';
+    state.inputs.notes = c.note || '';
+    state.inputs.channel = CHANNELS.indexOf(c.channel) !== -1 ? c.channel : CHANNELS[0];
+    fillForm();
+    persistNow();
+    renderBoard();
+    switchTab('write');
+    toast('「' + shortText(c.title, 18) + '」 원고를 쓸 준비가 됐어요');
+  }
+
+  function platformFromSource() {
+    var site = state.sourceContext && state.sourceContext.site ? String(state.sourceContext.site) : '';
+    site = site.replace(/^www\./i, '').replace(/\s+/g, ' ').trim();
+    return site.slice(0, 40);
+  }
+
+  function saveToBoard() {
+    var product = $('product').value.trim();
+    if (!product) {
+      showProductError();
+      $('product').focus();
+      toast('업체/상품명을 먼저 입력해 주세요');
+      return;
+    }
+    clearProductError();
+    var keywords = $('keywords').value.trim();
+    var notes = $('notes').value.trim();
+    var channel = CHANNELS.indexOf(state.inputs.channel) !== -1 ? state.inputs.channel : CHANNELS[0];
+    var platform = platformFromSource();
+    var existing = state.activeCampaignId ? findCampaign(state.activeCampaignId) : null;
+    if (existing && !existing.done) {
+      existing.title = product.slice(0, 80);
+      existing.keywords = keywords.slice(0, 200);
+      existing.note = notes.slice(0, 1200);
+      existing.channel = channel;
+      if (platform && !existing.platform) existing.platform = platform;
+      existing.updatedAt = Date.now();
+      saveCampaigns();
+      renderBoard();
+      renderActiveCampaign();
+      toast('「' + shortText(existing.title, 18) + '」 보드 정보를 업데이트했어요');
+      return;
+    }
+    var now = Date.now();
+    var c = {
+      id: newCampaignId(now),
+      title: product.slice(0, 80),
+      due: '',
+      channel: channel,
+      platform: platform,
+      value: 0,
+      keywords: keywords.slice(0, 200),
+      note: notes.slice(0, 1200),
+      done: false,
+      createdAt: now,
+      updatedAt: now
+    };
+    state.campaigns.push(c);
+    state.activeCampaignId = c.id;
+    saveCampaigns();
+    persistNow();
+    renderBoard();
+    renderActiveCampaign();
+    toast('마감 보드에 저장했어요 — 마감일·제공 가치는 보드 탭에서 입력하세요');
+  }
+
+  function resetBoardDeleteArm() {
+    boardDeleteArmId = '';
+    if (boardDeleteArmTimer) { clearTimeout(boardDeleteArmTimer); boardDeleteArmTimer = null; }
+    var btn = $('boardDeleteBtn');
+    if (btn) {
+      btn.textContent = '삭제';
+      btn.classList.remove('btn-danger-armed');
+    }
+  }
+
+  var boardDeleteArmId = '';
+  var boardDeleteArmTimer = null;
+
+  function clearCTitleError() {
+    var inp = $('cTitle');
+    if (inp) inp.classList.remove('input-error');
+    var err = $('cTitleError');
+    if (err) err.classList.add('hidden');
+  }
+
+  function openBoardModal(c) {
+    resetBoardDeleteArm();
+    $('boardModalTitle').textContent = c ? '캠페인 수정' : '새 캠페인 등록';
+    $('cId').value = c ? c.id : '';
+    $('cTitle').value = c ? c.title : '';
+    $('cDue').value = c ? (c.due || '') : todayISO(3);
+    $('cChannel').value = c && CHANNELS.indexOf(c.channel) !== -1 ? c.channel : CHANNELS[0];
+    $('cPlatform').value = c ? (c.platform || '') : platformFromSource();
+    $('cValue').value = c && Number(c.value) ? String(c.value) : '';
+    $('cKeywords').value = c ? (c.keywords || '') : '';
+    $('cNote').value = c ? (c.note || '') : '';
+    $('boardDeleteBtn').classList.toggle('hidden', !c);
+    clearCTitleError();
+    $('boardModal').classList.remove('hidden');
+    $('boardModal').setAttribute('aria-hidden', 'false');
+    try { $('cTitle').focus(); } catch (e) { /* noop */ }
+  }
+
+  function closeBoardModal() {
+    var m = $('boardModal');
+    if (m) {
+      m.classList.add('hidden');
+      m.setAttribute('aria-hidden', 'true');
+    }
+    resetBoardDeleteArm();
+  }
+
+  function saveBoardModal() {
+    var title = $('cTitle').value.trim();
+    if (!title) {
+      $('cTitle').classList.add('input-error');
+      $('cTitleError').classList.remove('hidden');
+      try { $('cTitle').focus(); } catch (e) { /* noop */ }
+      return;
+    }
+    var existingId = $('cId').value;
+    var prev = existingId ? findCampaign(existingId) : null;
+    var now = Date.now();
+    var dueVal = $('cDue').value;
+    var channelVal = $('cChannel').value;
+    var obj = {
+      id: prev ? prev.id : newCampaignId(now),
+      title: title.slice(0, 80),
+      due: isValidISODate(dueVal) ? dueVal : '',
+      channel: CHANNELS.indexOf(channelVal) !== -1 ? channelVal : CHANNELS[0],
+      platform: $('cPlatform').value.trim().slice(0, 40),
+      value: Math.max(0, Math.round(Number($('cValue').value) || 0)),
+      keywords: $('cKeywords').value.trim().slice(0, 200),
+      note: $('cNote').value.trim().slice(0, 1200),
+      done: prev ? !!prev.done : false,
+      createdAt: prev ? (prev.createdAt || now) : now,
+      updatedAt: now
+    };
+    if (prev) {
+      for (var i = 0; i < state.campaigns.length; i++) {
+        if (state.campaigns[i] && state.campaigns[i].id === prev.id) {
+          state.campaigns[i] = obj;
+          break;
+        }
+      }
+    } else {
+      state.campaigns.push(obj);
+    }
+    if (state.activeCampaignId === obj.id) {
+      state.inputs.product = obj.title;
+      state.inputs.keywords = obj.keywords;
+      state.inputs.notes = obj.note;
+      state.inputs.channel = obj.channel;
+      fillForm();
+      persistNow();
+    }
+    saveCampaigns();
+    closeBoardModal();
+    renderBoard();
+    renderActiveCampaign();
+    toast(prev ? '캠페인을 수정했어요' : '마감 보드에 캠페인을 추가했어요');
+  }
+
+  function deleteBoardModal() {
+    var id = $('cId').value;
+    if (!id) return;
+    var btn = $('boardDeleteBtn');
+    if (boardDeleteArmId !== id) {
+      boardDeleteArmId = id;
+      if (btn) {
+        btn.textContent = '한 번 더 누르면 삭제';
+        btn.classList.add('btn-danger-armed');
+      }
+      if (boardDeleteArmTimer) clearTimeout(boardDeleteArmTimer);
+      boardDeleteArmTimer = setTimeout(function () {
+        resetBoardDeleteArm();
+      }, 3200);
+      return;
+    }
+    state.campaigns = state.campaigns.filter(function (c) { return c.id !== id; });
+    if (state.activeCampaignId === id) {
+      state.activeCampaignId = null;
+      persistNow();
+    }
+    saveCampaigns();
+    closeBoardModal();
+    renderBoard();
+    renderActiveCampaign();
+    toast('캠페인을 삭제했어요');
+  }
+
+  function maybePromptCampaignDone(kind) {
+    if (['blogBody', 'instagram', 'shorts', 'titles', 'hashtags', 'title', 'shortsHook'].indexOf(kind) === -1) return;
+    var c = state.activeCampaignId ? findCampaign(state.activeCampaignId) : null;
+    if (!c || c.done) return;
+    showNotice('📌 「' + shortText(c.title, 16) + '」 원고를 복사했어요. 붙여넣기를 마쳤으면 보드에서 완료로 표시해 주세요.', {
+      label: '완료로 표시',
+      onClick: function () {
+        hideNotice();
+        toggleCampaignDone(c.id, true);
+      }
+    });
   }
 
   /* ------------------------------------------------------------------
@@ -872,7 +1382,7 @@
     }, 1400);
   }
 
-  async function copyText(text, btn) {
+  async function copyText(text, btn, kind) {
     if (!text) {
       toast('복사할 내용이 없어요');
       return;
@@ -892,6 +1402,7 @@
       return;
     }
     if (btn) flashCopied(btn);
+    maybePromptCampaignDone(kind);
   }
 
   /* ------------------------------------------------------------------
@@ -1035,7 +1546,7 @@
 
   function resetAllData() {
     try {
-      var p = chrome.storage.local.remove([STORAGE.settings, STORAGE.usage, STORAGE.state, STORAGE.history]);
+      var p = chrome.storage.local.remove([STORAGE.settings, STORAGE.usage, STORAGE.state, STORAGE.history, STORAGE.campaigns]);
       if (p && typeof p.catch === 'function') p.catch(function () {});
     } catch (e) { /* noop */ }
     state.settings = clone(DEFAULT_SETTINGS);
@@ -1043,13 +1554,19 @@
     state.inputs = clone(DEFAULT_INPUTS);
     state.output = null;
     state.history = [];
+    state.campaigns = [];
+    state.activeCampaignId = null;
+    state.boardFilter = 'all';
     state.sourceContext = null;
     state.seed = 1;
+    closeBoardModal();
+    syncBoardFilterPills();
     applyTheme();
     fillForm();
     renderModeBar();
     renderResult();
     renderHistory();
+    renderBoard();
     renderSettings();
     renderUsage();
     $('guideSource').classList.add('hidden');
@@ -1328,8 +1845,48 @@
     $('themeToggle').addEventListener('click', cycleTheme);
     $('goWriteBtn').addEventListener('click', function () { switchTab('write'); });
 
-    // 가이드 가져오기
+    // 가이드 가져오기 · 보드에 저장
     $('fetchGuideBtn').addEventListener('click', fetchGuide);
+    $('saveToBoardBtn').addEventListener('click', saveToBoard);
+
+    // 마감 보드
+    $('boardAddBtn').addEventListener('click', function () { openBoardModal(null); });
+    $('boardEmptyAddBtn').addEventListener('click', function () { openBoardModal(null); });
+    $('boardList').addEventListener('click', function (e) {
+      var target = e.target;
+      if (!target || !target.closest) return;
+      var toggle = target.closest('[data-board-toggle]');
+      if (toggle) { toggleCampaignDone(toggle.getAttribute('data-board-toggle')); return; }
+      var write = target.closest('[data-board-write]');
+      if (write) { startCampaignDraft(write.getAttribute('data-board-write')); return; }
+      var edit = target.closest('[data-board-edit]');
+      if (edit) openBoardModal(findCampaign(edit.getAttribute('data-board-edit')));
+    });
+    qsa('.board-pill').forEach(function (p) {
+      p.addEventListener('click', function () { setBoardFilter(p.getAttribute('data-filter')); });
+    });
+
+    // 보드 모달
+    $('boardModalClose').addEventListener('click', closeBoardModal);
+    $('boardCancelBtn').addEventListener('click', closeBoardModal);
+    $('boardSaveBtn').addEventListener('click', saveBoardModal);
+    $('boardDeleteBtn').addEventListener('click', deleteBoardModal);
+    $('boardModal').addEventListener('click', function (e) {
+      if (e.target === $('boardModal')) closeBoardModal();
+    });
+    $('cTitle').addEventListener('input', function () {
+      if (this.value.trim()) clearCTitleError();
+    });
+    $('cTitle').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        if (typeof e.preventDefault === 'function') e.preventDefault();
+        saveBoardModal();
+      }
+    });
+
+    // 활성 캠페인 바
+    $('activeCampaignDoneBtn').addEventListener('click', markActiveCampaignDone);
+    $('activeCampaignClearBtn').addEventListener('click', clearActiveCampaign);
 
     // 알림 배너
     $('noticeClose').addEventListener('click', hideNotice);
@@ -1366,6 +1923,12 @@
     });
 
     // 세그먼트 컨트롤
+    bindSegmented('channel', function (v) {
+      if (CHANNELS.indexOf(v) === -1) return;
+      state.inputs.channel = v;
+      syncSegmented('channel', v);
+      schedulePersist();
+    });
     bindSegmented('targetLength', function (v) {
       state.inputs.targetLength = parseInt(v, 10) || 1000;
       syncSegmented('targetLength', state.inputs.targetLength);
@@ -1432,7 +1995,7 @@
       if (!btn) return;
       var kind = btn.getAttribute('data-copy');
       var idx = btn.getAttribute('data-title-index');
-      copyText(getCopyText(kind, idx), btn);
+      copyText(getCopyText(kind, idx), btn, kind);
     });
 
     // 히스토리
@@ -1490,7 +2053,7 @@
   async function loadAll() {
     var data = {};
     try {
-      data = await safeGet([STORAGE.settings, STORAGE.usage, STORAGE.state, STORAGE.history]);
+      data = await safeGet([STORAGE.settings, STORAGE.usage, STORAGE.state, STORAGE.history, STORAGE.campaigns]);
     } catch (e) {
       data = {};
     }
@@ -1501,6 +2064,7 @@
     } else {
       state.usage = { date: '', aiCount: 0 };
     }
+    state.campaigns = sanitizeCampaigns(data[STORAGE.campaigns]);
     var saved = data[STORAGE.state];
     if (saved && typeof saved === 'object') {
       state.inputs = mergeInputs(saved.inputs);
@@ -1508,6 +2072,9 @@
       if (saved.sourceContext && typeof saved.sourceContext === 'object') state.sourceContext = saved.sourceContext;
       if (typeof saved.activeTab === 'string' && TAB_NAMES.indexOf(saved.activeTab) !== -1) state.activeTab = saved.activeTab;
       if (typeof saved.seed === 'number' && isFinite(saved.seed)) state.seed = saved.seed;
+      if (typeof saved.activeCampaignId === 'string' && findCampaign(saved.activeCampaignId)) {
+        state.activeCampaignId = saved.activeCampaignId;
+      }
     }
     state.history = sanitizeHistory(data[STORAGE.history]);
   }
@@ -1517,9 +2084,11 @@
     applyTheme();
     fillForm();
     bindEvents();
+    syncBoardFilterPills();
     renderModeBar();
     renderResult();
     renderHistory();
+    renderBoard();
     renderSettings();
     renderUsage();
     var startTab = state.activeTab || 'write';
