@@ -127,6 +127,34 @@
               </button>
             </div>
           </div>
+
+          <div class="field">
+            <label for="categorySelect">업종 · 콘텐츠 프리셋 <span class="opt">구조 힌트 · AI 프롬프트 반영</span></label>
+            <select id="categorySelect" class="select"></select>
+          </div>
+
+          <div class="field">
+            <label id="photoGuideLabel">사진 배치 가이드 <span class="opt">본문에 [사진 N] 슬롯 자동 삽입</span></label>
+            <div class="segmented" id="photoGuide" role="radiogroup" aria-labelledby="photoGuideLabel">
+              <button type="button" class="seg-btn active" data-value="on" role="radio" aria-checked="true">자동 삽입</button>
+              <button type="button" class="seg-btn" data-value="off" role="radio" aria-checked="false">넣지 않음</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="styleSample">내 말투 학습 샘플 <span class="opt">AI 모드 문체 참고 (선택)</span></label>
+            <textarea id="styleSample" rows="3" maxlength="800" placeholder="예전에 내가 쓴 블로그 글 2~3문장을 붙여넣으면 종결어미·문장 길이·이모지 습관을 AI 프롬프트에 반영해요."></textarea>
+          </div>
+
+          <div class="field">
+            <label for="presetSelect">저장한 프리셋 <span class="opt">업종·말투·글자수·샘플 묶음</span></label>
+            <select id="presetSelect" class="select"></select>
+            <div class="preset-row">
+              <input id="presetName" type="text" maxlength="30" placeholder="프리셋 이름 (예: 맛집 일상체)">
+              <button id="savePresetBtn" class="btn btn-soft btn-sm" type="button">저장</button>
+              <button id="deletePresetBtn" class="btn btn-ghost btn-sm" type="button">삭제</button>
+            </div>
+          </div>
         </div>
 
         <div class="mode-bar" id="modeBar">
@@ -162,6 +190,10 @@
             <b id="boardNearest" class="board-stat-v">-</b>
           </div>
           <div class="board-stat">
+            <span class="board-stat-k">이번 달 제공 가치</span>
+            <b id="boardMonthValue" class="board-stat-v">0원</b>
+          </div>
+          <div class="board-stat">
             <span class="board-stat-k">총 제공 가치</span>
             <b id="boardTotalValue" class="board-stat-v">0원</b>
           </div>
@@ -177,6 +209,12 @@
           <button type="button" class="board-pill active" data-filter="all" role="tab" aria-selected="true">전체</button>
           <button type="button" class="board-pill" data-filter="todo" role="tab" aria-selected="false">작성 전</button>
           <button type="button" class="board-pill" data-filter="done" role="tab" aria-selected="false">완료</button>
+        </div>
+        <div class="board-tools">
+          <button id="boardExportJsonBtn" class="btn btn-ghost btn-sm" type="button" title="마감 보드 JSON 백업">⬇ JSON</button>
+          <button id="boardExportCsvBtn" class="btn btn-ghost btn-sm" type="button" title="마감 보드 CSV 내보내기">⬇ CSV</button>
+          <button id="boardImportBtn" class="btn btn-ghost btn-sm" type="button" title="JSON·CSV 백업 가져오기">⬆ 가져오기</button>
+          <input id="boardImportFile" type="file" accept=".json,.csv,application/json,text/csv" class="hidden">
         </div>
       </div>
 
@@ -231,6 +269,30 @@
               <span class="check-detail" id="disclosureDetail">포함됨</span>
             </div>
           </div>
+          <div class="check-row check-row-sub" id="row-disclosure-position">
+            <div class="check-line">
+              <span class="check-label"><span class="check-ico" id="disclosurePosIco">✅</span> 표기 위치</span>
+              <span class="check-detail" id="disclosurePosDetail">제목·본문 앞부분</span>
+            </div>
+            <div class="check-note" id="disclosurePosNote"></div>
+          </div>
+          <div class="check-row check-row-sub" id="row-clarity">
+            <div class="check-line">
+              <span class="check-label"><span class="check-ico" id="clarityIco">✅</span> 표현 명확성</span>
+              <span class="check-detail" id="clarityDetail">명확한 표기</span>
+            </div>
+            <div class="check-note" id="clarityNote"></div>
+          </div>
+          <div class="check-row check-row-sub" id="row-keyword-density">
+            <div class="check-line">
+              <span class="check-label"><span class="check-ico" id="densityIco">✅</span> 키워드 밀도</span>
+              <span class="check-detail" id="densityDetail">자연스러움</span>
+            </div>
+            <div class="check-note" id="densityNote"></div>
+          </div>
+          <div id="disclosureFixWrap" class="check-fix hidden">
+            <button id="standardDisclosureBtn" class="btn btn-soft btn-sm" type="button">✅ 표준 문구로 보완</button>
+          </div>
           <div class="check-row check-row-sub" id="row-titles">
             <div class="check-line">
               <span class="check-label"><span class="check-ico" id="titlesIco">✅</span> 제목 후보</span>
@@ -249,10 +311,16 @@
         <section class="card out-card">
           <div class="out-head">
             <h3>📝 네이버 블로그 본문</h3>
-            <button class="copy-btn" data-copy="blogBody" type="button">복사</button>
+            <div class="out-actions">
+              <button class="copy-btn" data-copy="blogRich" type="button" title="소제목·굵게·인용구·사진 슬롯 서식을 유지해 스마트에디터 ONE에 붙여넣기">서식 복사</button>
+              <button class="copy-btn" data-copy="blogBody" type="button">복사</button>
+            </div>
           </div>
           <textarea id="blogBody" class="out-textarea out-textarea-lg" spellcheck="false" aria-label="네이버 블로그 본문"></textarea>
-          <div class="out-foot"><span class="muted">직접 수정하면 체크리스트가 바로 갱신돼요.</span></div>
+          <div class="out-foot out-foot-row">
+            <span class="muted">직접 수정하면 체크리스트가 바로 갱신돼요. 서식 복사 → 스마트에디터에 Ctrl+V.</span>
+            <button id="insertBlogBtn" class="btn btn-board btn-sm" type="button" title="열려 있는 네이버 블로그 글쓰기 탭에 제목·본문을 바로 입력">📝 블로그에 바로 넣기</button>
+          </div>
         </section>
 
         <!-- 제목 후보 -->
@@ -320,15 +388,15 @@
     <!-- ===================== 사용법 탭 ===================== -->
     <section id="tab-guide" class="tab-panel" role="tabpanel" aria-label="사용법">
       <div class="card guide-intro">
-        <h3 class="card-title">📘 ReviewPilot v0.2.0 사용법</h3>
-        <p class="help">마감 보드로 체험단 일정을 관리하고, 원고 생성기로 블로그·인스타·쇼츠 원고를 10초 만에 완성해 보세요. 단계별로 펼쳐서 확인할 수 있어요.</p>
+        <h3 class="card-title">📘 ReviewPilot v0.3.0 사용법</h3>
+        <p class="help">마감 보드로 체험단 일정을 관리하고, 원고 생성기로 블로그·인스타·쇼츠 원고를 10초 만에 완성해 보세요. v0.3.0부터 스마트에디터 서식 복사·바로 넣기, 공정위 스마트 검수기, 업종 프리셋·내 말투 학습, 보드 JSON/CSV 백업을 지원합니다.</p>
         <a class="btn btn-soft btn-block" href="guide.html" target="_blank" rel="noopener">📖 자세한 전체 가이드 열기</a>
       </div>
 
       <details class="card guide-acc" open>
         <summary><span class="guide-step">1</span> 크롬에 설치하기</summary>
         <ol class="guide-list">
-          <li>GitHub 릴리스에서 <b>review-pilot-v0.2.0.zip</b>을 내려받아 <b>새 폴더 하나</b>에 압축을 풉니다. (<code>manifest.json</code>이 폴더 바로 안에 있어야 해요)</li>
+          <li>GitHub 릴리스에서 <b>review-pilot-v0.3.0.zip</b>을 내려받아 <b>새 폴더 하나</b>에 압축을 풉니다. (<code>manifest.json</code>이 폴더 바로 안에 있어야 해요)</li>
           <li>Chrome 주소창에 <code>chrome://extensions</code>를 입력해 이동합니다.</li>
           <li>오른쪽 위 <b>개발자 모드</b>를 켭니다.</li>
           <li>왼쪽 위 <b>압축해제된 확장 프로그램 로드</b>를 누르고, 압축을 푼 폴더를 선택합니다.</li>
@@ -367,12 +435,24 @@
       </details>
 
       <details class="card guide-acc">
-        <summary><span class="guide-step">5</span> OpenAI / Gemini API 키 입력 (AI 고도화 모드)</summary>
+        <summary><span class="guide-step">5</span> v0.3.0 스마트에디터 서식 복사 · 바로 넣기 · 공정위 검수기</summary>
+        <ol class="guide-list">
+          <li>결과 탭의 블로그 본문 카드에서 <b>서식 복사</b>를 누르면 소제목(<code>&lt;h3&gt;</code>)·굵게·인용구·사진 슬롯 서식을 유지한 HTML이 클립보드에 복사됩니다. 네이버 블로그 스마트에디터 ONE에서 그대로 <b>Ctrl+V</b>하면 줄바꿈과 문단이 칠해지지 않아요.</li>
+          <li>네이버 블로그 글쓰기 탭을 열어 두고 <b>📝 블로그에 바로 넣기</b>를 누르면 제목과 본문을 열려 있는 에디터에 바로 입력합니다. (에디터 구조를 찾지 못하면 서식 복사 후 Ctrl+V로 붙여넣으세요.)</li>
+          <li>본문 중간의 <code>[사진 1] ~ [사진 4]</code> 슬롯은 촬영·배치 가이드입니다. 사진을 업로드한 뒤 해당 슬롯 문구를 지우면 됩니다. 작성 탭에서 <b>사진 배치 가이드</b>를 끌 수도 있어요.</li>
+          <li>실시간 체크리스트의 <b>표기 위치</b>는 협찬 문구가 제목이나 본문 앞부분에 있는지, <b>표현 명확성</b>은 “체험단·체험 후기” 같은 불명확한 표현이 있는지 검사합니다. 경고가 뜨면 <b>표준 문구로 보완</b>을 누르면 됩니다.</li>
+          <li><b>키워드 밀도</b>는 같은 키워드를 너무 자주 반복(키워드 스터핑)하는지 경고합니다.</li>
+        </ol>
+      </details>
+
+      <details class="card guide-acc">
+        <summary><span class="guide-step">6</span> OpenAI / Gemini API 키 입력 (AI 고도화 모드)</summary>
         <ol class="guide-list">
           <li><b>무료 로컬 모드</b>는 API 키 없이 무제한·즉시 동작하고 네트워크 통신을 하지 않아요. <b>AI 고도화 모드</b>는 내 API 키로 더 자연스러운 맞춤 원고를 만들며, 하루 3회 무료 체험할 수 있어요.</li>
           <li><b>OpenAI</b>: <code>platform.openai.com</code> → API keys → Create new secret key → <code>sk-...</code> 복사. 기본 모델 <code>gpt-4o-mini</code>.</li>
           <li><b>Google Gemini</b>: <code>aistudio.google.com</code> → Get API key → <code>AIza...</code> 복사. 기본 모델 <code>gemini-2.0-flash</code>.</li>
           <li>사이드 패널 <b>⚙️ 설정</b> 탭에서 제공자를 고르고 API 키를 붙여넣은 뒤 <b>설정 저장</b>을 누릅니다. 작성 탭의 생성 모드에서 <b>AI 고도화</b>를 선택하면 돼요.</li>
+          <li>작성 탭의 <b>업종 · 콘텐츠 프리셋</b>과 <b>내 말투 학습 샘플</b>은 AI 프롬프트에 함께 반영됩니다. 자주 쓰는 설정은 <b>저장한 프리셋</b>으로 묶어 두고 불러올 수 있어요.</li>
           <li>API 키는 <code>chrome.storage.local</code>에만 저장되며, 원고 생성 시 선택한 제공자 서버로만 전송됩니다.</li>
         </ol>
       </details>
@@ -392,8 +472,8 @@
           <p>블로그 본문에서 <b>공백을 제외한 글자 수</b>로 계산합니다. 목표 글자수보다 짧으면 <b>N자 더 쓰면 목표에 도달해요</b>라고 안내해요.</p>
         </div>
         <div class="faq-item">
-          <b>Q. 보드 데이터는 어디에 저장되나요?</b>
-          <p>마감 보드 캠페인은 <code>chrome.storage.local</code>의 <code>rp.campaigns</code>에 저장되며, 이 브라우저 밖으로 전송되지 않아요. 설정 탭의 <b>모든 데이터 초기화</b>로 한 번에 삭제할 수 있어요.</p>
+          <b>Q. 마감 보드 데이터는 어디에 저장되나요?</b>
+          <p>마감 보드 캠페인은 <code>chrome.storage.local</code>의 <code>rp.campaigns</code>에 저장되며, 이 브라우저 밖으로 전송되지 않아요. 확장을 지우거나 PC를 옮기면 사라지므로 마감 보드 탭의 <b>⬇ JSON / ⬇ CSV</b>로 백업하고 <b>⬆ 가져오기</b>로 복원하세요. 설정 탭의 <b>모든 데이터 초기화</b>로 한 번에 삭제할 수 있어요.</p>
         </div>
         <div class="faq-item">
           <b>Q. AI 생성이 실패해요.</b>
@@ -452,18 +532,18 @@
         </div>
         <h3 class="card-title">ReviewPilot Pro</h3>
         <ul class="pro-list">
-          <li>AI 고도화 원고 <b>무제한</b> 생성</li>
-          <li>네이버 블로그 <b>본문 자동 입력</b> (스마트에디터 연동)</li>
-          <li><b>키워드 분석기</b> — 경쟁강도·노출 키워드 제안</li>
-          <li>업종·캠페인별 <b>말투 프리셋 저장</b></li>
+          <li>AI 고도화 원고 <b>무제한</b> 생성 (내장 AI 크레딧 · 키 입력 불필요)</li>
+          <li>월별 제공 가치 리포트 · 무제한 캠페인 관리</li>
+          <li><b>키워드 분석기</b> — 경쟁강도·검색량 추정·노출 키워드 제안</li>
+          <li>우선 지원(이메일) · 팀/멀티 프로필</li>
         </ul>
         <div class="pro-price">월 <b>₩9,900</b> <span>연 결제 시 월 ₩5,900</span></div>
-        <p class="help">결제 연동 전 미리보기 카드예요. 지금은 모든 무료 기능을 자유롭게 쓸 수 있어요.</p>
+        <p class="help">결제 연동 전 미리보기 카드예요. v0.3.0의 새 기능(서식 복사·바로 넣기·스마트 검수기·프리셋·백업)은 지금 모두 무료로 쓸 수 있어요.</p>
       </section>
 
       <section class="card settings-card">
         <h3 class="card-title">정보</h3>
-        <div class="about-row"><span>버전</span><b id="appVersion">v0.2.0</b></div>
+        <div class="about-row"><span>버전</span><b id="appVersion">v0.3.0</b></div>
         <div class="about-row"><span>데이터 저장</span><b>이 브라우저에만 (chrome.storage.local)</b></div>
         <a class="btn btn-ghost btn-sm btn-block" href="guide.html" target="_blank" rel="noopener">📘 사용법 가이드 열기</a>
         <button id="resetAllBtn" class="btn btn-ghost btn-sm btn-block" type="button">모든 데이터 초기화</button>

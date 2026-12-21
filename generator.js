@@ -1,16 +1,17 @@
 /*!
- * ReviewPilot (리뷰파일럿) — generator.js  v0.2.0
+ * ReviewPilot (리뷰파일럿) — generator.js  v0.3.0
  * ------------------------------------------------------------------
  * 1) 무료 로컬 템플릿 엔진 (API 키 없이 즉시 동작)
- * 2) AI 고도화 모드 (OpenAI / Google Gemini 직접 호출)
- * 3) 실시간 가이드라인 체크리스트 분석 (공백 제외 글자수 / 키워드 / 표기 문구)
+ * 2) AI 고도화 모드 (OpenAI / Google Gemini 직접 호출 · 업종 프리셋 · 내 말투 샘플)
+ * 3) 실시간 가이드라인 체크리스트 분석 (글자수 / 키워드 / 표기 문구 / 표기 위치 / 명확성 / 키워드 밀도)
+ * 4) 스마트에디터 ONE 서식 보존 HTML 변환 · 마감 보드 CSV/JSON 백업 유틸
  *
  * 외부 의존성 없음 · 클래식 스크립트(window.RPGen) · 모든 처리는 브라우저에서 실행
  */
 (function (root) {
   'use strict';
 
-  var VERSION = '0.2.0';
+  var VERSION = '0.3.0';
   var FREE_AI_DAILY_LIMIT = 3;
 
   /* ------------------------------------------------------------------
@@ -56,6 +57,72 @@
   };
 
   var PROVIDER_LABELS = { openai: 'OpenAI', gemini: 'Google Gemini' };
+
+  /* 업종 · 콘텐츠 프리셋 (v0.3.0) */
+  var CATEGORIES = {
+    general: {
+      id: 'general',
+      label: '기본 · 자유 후기',
+      guide: '도입-방문 포인트-키워드-마무리 흐름의 자연스러운 후기 구조로 작성'
+    },
+    food: {
+      id: 'food',
+      label: '맛집 · 카페',
+      guide: '메뉴·가격대·웨이팅·주차·재방문 의사 등 맛집 방문자가 궁금해하는 포인트를 자연스럽게 포함. 추측으로 가격·영업시간을 지어내지 말 것',
+      tips: [
+        '주차 가능 여부와 웨이팅이 있는 시간대는 방문 전에 미리 확인해 두시면 좋아요.',
+        '대표 메뉴와 가격대는 메뉴판을 참고해 주문하시면 실패가 적어요.',
+        '재방문 의사는 개인적인 기준이니 참고용으로만 봐 주세요.'
+      ]
+    },
+    beauty: {
+      id: 'beauty',
+      label: '뷰티 · 제품',
+      guide: '제형·사용감·사용 전후 차이·추천 대상 등 제품 리뷰가 갖춰야 할 정보를 구체적으로 포함. 효능을 단정적으로 지어내지 말 것',
+      tips: [
+        '제형과 사용감은 개인의 피부·사용 환경에 따라 다르게 느껴질 수 있어요.',
+        '사용 전후 모습은 같은 위치·같은 조명에서 촬영하면 비교가 쉬워요.',
+        '성분과 용량은 제품 상세 페이지 표기를 기준으로 확인해 주세요.'
+      ]
+    },
+    stay: {
+      id: 'stay',
+      label: '숙소 · 여행',
+      guide: '체크인·체크아웃, 객실 컨디션, 부대시설, 위치·이동 동선 등 숙소·여행 리뷰의 핵심 정보를 포함',
+      tips: [
+        '체크인·체크아웃 시간과 주차 가능 여부는 예약 전에 확인해 두시면 편해요.',
+        '객실 위치나 층에 따라 전망이 다를 수 있으니 예약 시 미리 문의해 보세요.',
+        '부대시설 이용 시간은 현장 안내를 한 번 더 확인해 주세요.'
+      ]
+    },
+    local: {
+      id: 'local',
+      label: '소상공인 · 매장 홍보',
+      guide: '지역 키워드와 접근성·영업시간·대표 상품 등 동네 손님이 찾을 때 필요한 정보를 자연스럽게 포함',
+      tips: [
+        '가까운 분들은 지도 앱에서 위치와 영업시간을 확인하고 방문해 보세요.',
+        '대표 상품 외에도 계절별 메뉴가 있을 수 있으니 매장 안내를 참고해 주세요.',
+        '단체 방문이나 포장이 필요하다면 미리 전화로 확인하시는 게 좋아요.'
+      ]
+    }
+  };
+
+  /* 사진 배치 가이드 슬롯 (v0.3.0) */
+  var PHOTO_SLOTS = {
+    general: ['매장·제품 대표 컷 (외관 또는 대표 이미지)', '핵심 포인트 장면 (메뉴·사용 모습)', '분위기·디테일 컷', '안내 컷 (가격·위치·주차·메뉴판)'],
+    food: ['매장 외관·간판', '대표 메뉴 클로즈업', '매장 내부·분위기', '메뉴판·위치/주차 안내'],
+    beauty: ['제품 전면·패키지', '제형·사용 장면', '전후 비교·디테일', '용량·가격·성분표'],
+    stay: ['숙소 외관·입구', '객실 내부·침구', '부대시설·조식', '체크인 안내·위치/주차'],
+    local: ['매장 외관·간판', '대표 상품·서비스', '작업·제공 장면', '가격·영업시간·위치 안내']
+  };
+
+  /* 공정위 심사지침 관점의 불명확한 표기 표현 (v0.3.0) */
+  var AMBIGUOUS_DISCLOSURE = [
+    { label: '체험단', re: /체험단/ },
+    { label: '체험 후기', re: /체험\s*후기/ },
+    { label: '~에서 보내주셨어요', re: /에서\s*보내\s*주셨/ },
+    { label: '소정의 수수료 지급', re: /소정의\s*(수수료|대가)[^\n]{0,20}(지급|받을\s*수)/ }
+  ];
 
   /* ------------------------------------------------------------------
    * 유틸리티
@@ -201,6 +268,10 @@
     target = Math.max(300, Math.min(3000, target));
     var disclosure = DISCLOSURES[raw.disclosure] ? raw.disclosure : 'sponsor';
     var tone = TONES[raw.tone] ? raw.tone : 'friendly';
+    var category = CATEGORIES[raw.category] ? raw.category : 'general';
+    var photoGuide = true;
+    if (raw.photoGuide === false || raw.photoGuide === 'off' || raw.photoGuide === 'false' || raw.photoGuide === 0 || raw.photoGuide === '0') photoGuide = false;
+    var styleSample = String(raw.styleSample == null ? '' : raw.styleSample).replace(/\r/g, '').trim().slice(0, 800);
     return {
       product: product,
       notesText: notesText,
@@ -208,8 +279,49 @@
       keywords: keywords,
       targetLength: target,
       disclosure: disclosure,
-      tone: tone
+      tone: tone,
+      category: category,
+      photoGuide: photoGuide,
+      styleSample: styleSample
     };
+  }
+
+  /* ------------------------------------------------------------------
+   * 사진 배치 가이드 슬롯 (v0.3.0)
+   * ------------------------------------------------------------------ */
+  function stripPhotoGuides(text) {
+    return String(text == null ? '' : text)
+      .replace(/(^|\n)[ \t]*\[사진\s*\d+[^\]\n]*\][ \t]*(?=\n|$)/g, '$1')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
+
+  function insertPhotoGuides(body, category) {
+    var src = String(body == null ? '' : body);
+    if (/\[사진\s*\d/.test(src)) return src;
+    var paras = src.split(/\n\n/);
+    if (!paras.length) return src;
+    var hasTagsTail = /^\s*#/.test(paras[paras.length - 1] || '');
+    var usable = paras.length - (hasTagsTail ? 1 : 0);
+    if (usable < 2) return src;
+    var posCandidates = [1, 3, Math.max(1, usable - 2), usable - 1];
+    var positions = [];
+    for (var i = 0; i < posCandidates.length; i++) {
+      var p = Math.max(0, Math.min(usable - 1, posCandidates[i]));
+      if (positions.indexOf(p) === -1) positions.push(p);
+    }
+    positions.sort(function (a, b) { return a - b; });
+    var labels = PHOTO_SLOTS[category] || PHOTO_SLOTS.general;
+    var out = [];
+    var slotIdx = 0;
+    for (var pi = 0; pi < paras.length; pi++) {
+      out.push(paras[pi]);
+      if (pi < usable && positions.indexOf(pi) !== -1 && slotIdx < labels.length) {
+        slotIdx++;
+        out.push('[사진 ' + slotIdx + ': ' + labels[slotIdx - 1] + ']');
+      }
+    }
+    return out.join('\n\n');
   }
 
   /* ------------------------------------------------------------------
@@ -742,6 +854,12 @@
       units.push([render(tpl, map)]);
     });
 
+    // 업종 프리셋 힌트 (v0.3.0)
+    var cat = CATEGORIES[c.inputs.category] || CATEGORIES.general;
+    if (cat && cat.tips) {
+      cat.tips.forEach(function (tip) { units.push([render(tip, map)]); });
+    }
+
     // 팁 문장
     (TIP_LINES[T] || TIP_LINES.friendly).forEach(function (tpl) {
       units.push([render(tpl, map)]);
@@ -826,12 +944,16 @@
       guard++;
     }
 
-    if (!inserted.length) return joinBlocks(blocks);
+    if (!inserted.length) {
+      var baseOut = joinBlocks(blocks);
+      return c.inputs.photoGuide ? insertPhotoGuides(baseOut, c.inputs.category) : baseOut;
+    }
 
     var tailCount = c.hashtags && c.hashtags.length ? 2 : 1;
     var headBlocks = blocks.slice(0, blocks.length - tailCount);
     var tailBlocks = blocks.slice(blocks.length - tailCount);
-    return joinBlocks(headBlocks.concat(inserted, tailBlocks));
+    var fullOut = joinBlocks(headBlocks.concat(inserted, tailBlocks));
+    return c.inputs.photoGuide ? insertPhotoGuides(fullOut, c.inputs.category) : fullOut;
   }
 
   /* ------------------------------------------------------------------
@@ -1023,12 +1145,13 @@
     var kwList = inputs.keywords.length ? inputs.keywords.join(', ') : '(없음 — 업체/상품명에서 자연스럽게 도출)';
     var discInstruction;
     if (inputs.disclosure === 'sponsor') {
-      discInstruction = '협찬 — 본문 앞부분에 "' + DISCLOSURES.sponsor.long + '" 같은 협찬/제공 문구를 반드시 포함';
+      discInstruction = '협찬 — 본문 앞부분에 "' + DISCLOSURES.sponsor.long + '" 같은 협찬/제공 문구를 반드시 포함. "체험단", "체험 후기", "~에서 보내주셨어요"처럼 불명확한 표현 대신 "○○에서 제품·서비스를 제공받아 작성한 후기입니다"처럼 명확하게 쓸 것';
     } else if (inputs.disclosure === 'self') {
       discInstruction = '내돈내산 — 본문 앞부분에 "직접 결제해 이용한 내돈내산 후기"라는 취지의 문구를 반드시 포함';
     } else {
       discInstruction = '표기 없음 — 별도의 협찬/내돈내산 문구를 넣지 말 것';
     }
+    var category = CATEGORIES[inputs.category] || CATEGORIES.general;
 
     var system = [
       '당신은 한국어 네이버 블로그 체험단 후기, 인스타그램 캡션, 유튜브 쇼츠 대본을 10년 넘게 써 온 전문 카피라이터입니다.',
@@ -1046,8 +1169,15 @@
       '- 목표 글자수: 공백 제외 ' + inputs.targetLength + '자 이상 (최대 ' + (inputs.targetLength + 80) + '자)',
       '- 협찬/표기: ' + discInstruction,
       '- 말투: ' + tone.label + ' (' + tone.hint + ')',
+      '- 업종 프리셋: ' + category.label + ' — ' + category.guide,
       '- 버전: ' + (variant ? '이전 버전과 다른 제목·문장 구성으로 새롭게 작성' : '첫 번째 버전')
     ];
+
+    if (inputs.styleSample) {
+      lines.push('');
+      lines.push('[사용자의 기존 글 말투 샘플 — 내용은 베끼지 말고 문체(종결어미·문장 길이·이모지 빈도·문단 호흡)만 참고]');
+      lines.push(inputs.styleSample);
+    }
 
     if (sourceContext && sourceContext.text) {
       lines.push('');
@@ -1058,7 +1188,7 @@
     lines = lines.concat([
       '',
       '[작성 규칙]',
-      '1. blogBody: 네이버 블로그 스마트에디터에 그대로 붙여넣을 수 있는 일반 텍스트. 마크다운 문법(#, **, -) 금지, 이모지 소제목 정도만 허용. 공백 제외 ' + inputs.targetLength + '자 이상. 필수 키워드를 본문 전체에 자연스럽게 각 2회 이상 포함. 도입-포인트-키워드-마무리 구조. 협찬/내돈내산 문구는 앞부분에 명확히.',
+      '1. blogBody: 네이버 블로그 스마트에디터에 그대로 붙여넣을 수 있는 일반 텍스트. 마크다운 문법(#, **, -) 금지, 이모지 소제목 정도만 허용. 공백 제외 ' + inputs.targetLength + '자 이상. 필수 키워드를 본문 전체에 자연스럽게 각 2~4회 포함하되 과도한 반복(키워드 스터핑) 금지. 도입-포인트-키워드-마무리 구조. 협찬/내돈내산 문구는 제목 또는 본문 첫 부분에 명확히. 사진 슬롯([사진 N: ...])은 쓰지 말 것(앱이 자동 삽입).',
       '2. titles: 클릭을 부르는 제목 후보 정확히 5개. 각각 다른 앵글, 20~45자, 필수 키워드 최소 1개 포함, 최소 1개에는 표기 배지([' + (disc.badge || '솔직후기') + ']) 포함. 번호나 따옴표 없이 제목만.',
       '3. hashtags: #으로 시작하는 해시태그 정확히 10개 (공백 없는 한 토큰, 중복 금지).',
       '4. instagram: 인스타그램/스레드 캡션. 첫 줄 훅 + 짧은 본문 + 표기 문구 + 해시태그 5~8개 포함, 450자 이내.',
@@ -1189,18 +1319,23 @@
       shorts = local.shorts;
     }
 
-    // 표기 문구 누락 시 자동 보완
+    // 표기 문구 누락 시 자동 보완 (본문 첫 부분에 삽입)
     var disclosureAppended = false;
     var disc = DISCLOSURES[inputs.disclosure];
     if (disc && disc.id !== 'none') {
       var re = new RegExp(disc.regex);
       if (!re.test([blogBody, instagram, shorts.text].join('\n'))) {
-        blogBody += '\n\n✔ ' + disc.label + ' 안내: ' + disc.long;
+        blogBody = '✔ ' + disc.label + ' 안내: ' + disc.long + '\n\n' + blogBody;
         disclosureAppended = true;
       }
       if (!re.test(instagram)) {
         instagram += '\n\n' + disc.short;
       }
+    }
+
+    // 사진 배치 가이드 슬롯 자동 삽입 (v0.3.0)
+    if (inputs.photoGuide && !/\[사진\s*\d/.test(blogBody)) {
+      blogBody = insertPhotoGuides(blogBody, inputs.category);
     }
 
     return {
@@ -1358,12 +1493,187 @@
   }
 
   /* ------------------------------------------------------------------
+   * 스마트에디터 ONE 서식 보존 HTML 변환 (v0.3.0)
+   * ------------------------------------------------------------------ */
+  function escapeHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function isRichHeadingLine(line) {
+    if (!line || line.length > 46) return false;
+    if (/^(✔|📢|👉|\[사진|·|•|-)/.test(line)) return false;
+    var c0 = line.charCodeAt(0);
+    var emoji = (c0 >= 0xD800 && c0 <= 0xDBFF) || (c0 >= 0x2600 && c0 <= 0x27BF) || (c0 >= 0x2B00 && c0 <= 0x2BFF);
+    if (emoji) return true;
+    return line.length <= 32 && /[:：]$/.test(line);
+  }
+
+  function blogBodyToRichHtml(body) {
+    var text = String(body == null ? '' : body).replace(/\r/g, '');
+    var blocks = text.split(/\n\s*\n/);
+    var out = [];
+    for (var b = 0; b < blocks.length; b++) {
+      var block = String(blocks[b] || '').trim();
+      if (!block) continue;
+      if (/^(\s*#[^\s#]+\s*)+$/.test(block)) {
+        out.push('<p style="margin:18px 0 0;font-size:15px;line-height:1.7;color:#2563eb;word-break:break-all;">' + escapeHtml(block) + '</p>');
+        continue;
+      }
+      var lines = block.split('\n');
+      var paraBuf = [];
+      var flushPara = function () {
+        if (!paraBuf.length) return;
+        out.push('<p style="margin:0 0 14px;font-size:16px;line-height:1.85;letter-spacing:-0.2px;color:#333d4b;">' + paraBuf.map(escapeHtml).join('<br>') + '</p>');
+        paraBuf = [];
+      };
+      for (var i = 0; i < lines.length; i++) {
+        var line = String(lines[i] || '').trim();
+        if (!line) continue;
+        if (/^✔/.test(line) || /^📢/.test(line)) {
+          flushPara();
+          out.push('<blockquote style="margin:12px 0 16px;padding:12px 14px;background:#f1f8f4;border-left:4px solid #03c75a;border-radius:6px;font-size:15px;line-height:1.7;color:#1f3d2b;">' + escapeHtml(line) + '</blockquote>');
+        } else if (/^\[사진\s*\d+/.test(line)) {
+          flushPara();
+          out.push('<div style="margin:16px 0;padding:20px 12px;border:1.5px dashed #b6c2cf;border-radius:10px;text-align:center;color:#64748b;background:#f8fafc;font-size:14px;">📷 ' + escapeHtml(line) + '</div>');
+        } else if (/^👉/.test(line)) {
+          flushPara();
+          out.push('<p style="margin:12px 0;font-size:16px;line-height:1.8;"><strong>' + escapeHtml(line) + '</strong></p>');
+        } else if (/^[·•]\s*/.test(line)) {
+          flushPara();
+          out.push('<p style="margin:4px 0;font-size:15.5px;line-height:1.75;color:#333d4b;">• ' + escapeHtml(line.replace(/^[·•]\s*/, '')) + '</p>');
+        } else if (isRichHeadingLine(line)) {
+          flushPara();
+          out.push('<h3 style="margin:24px 0 10px;font-size:19px;font-weight:700;line-height:1.4;color:#111827;">' + escapeHtml(line) + '</h3>');
+        } else {
+          paraBuf.push(line);
+        }
+      }
+      flushPara();
+    }
+    return out.join('\n');
+  }
+
+  /* ------------------------------------------------------------------
+   * 공정위 심사지침 스마트 검수 보조 (v0.3.0)
+   * ------------------------------------------------------------------ */
+  function standardDisclosureText(rawInputs) {
+    var inputs = normalizeInputs(rawInputs);
+    if (inputs.disclosure === 'sponsor') {
+      var p = inputs.product || '업체';
+      return '✔ 협찬 안내: ' + p + '에서 제품·서비스를 무료로 제공받아 작성한 솔직한 후기입니다.';
+    }
+    if (inputs.disclosure === 'self') {
+      return '✔ 내돈내산 안내: 이 포스팅은 직접 결제해 이용한 내돈내산 솔직 후기입니다.';
+    }
+    return '';
+  }
+
+  function replaceAmbiguousWording(text) {
+    var s = String(text == null ? '' : text);
+    s = s.replace(/체험단\s*후기/g, '협찬 후기');
+    s = s.replace(/체험\s*후기/g, '협찬 후기');
+    s = s.replace(/체험단/g, '협찬');
+    s = s.replace(/에서\s*보내\s*주셨어요/g, '에서 제품·서비스를 제공받았어요');
+    s = s.replace(/에서\s*보내\s*주셨[^\n.!?]*/g, '에서 제품·서비스를 제공받았어요');
+    s = s.replace(/소정의\s*(?:수수료|대가)[^\n]{0,20}(?:지급|받을\s*수)[^\n.!?]*/g, '소정의 원고료를 제공받아 작성했습니다');
+    return s;
+  }
+
+  /* ------------------------------------------------------------------
+   * 마감 보드 CSV · JSON 백업 유틸 (v0.3.0)
+   * ------------------------------------------------------------------ */
+  var CAMPAIGN_CSV_COLUMNS = ['id', 'title', 'due', 'channel', 'platform', 'value', 'keywords', 'note', 'done', 'createdAt', 'updatedAt', 'completedAt'];
+
+  function csvEscape(v) {
+    var s = v == null ? '' : String(v);
+    if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+
+  function campaignsToCsv(campaigns) {
+    var rows = [CAMPAIGN_CSV_COLUMNS.join(',')];
+    (campaigns || []).forEach(function (c) {
+      if (!c) return;
+      rows.push(CAMPAIGN_CSV_COLUMNS.map(function (k) {
+        var v = k === 'done' ? (c.done ? 'true' : 'false') : c[k];
+        return csvEscape(v == null ? '' : v);
+      }).join(','));
+    });
+    return '\uFEFF' + rows.join('\r\n');
+  }
+
+  function parseCsv(text) {
+    var s = String(text == null ? '' : text).replace(/^\uFEFF/, '');
+    var rows = [];
+    var row = [];
+    var cur = '';
+    var inQ = false;
+    for (var i = 0; i < s.length; i++) {
+      var ch = s.charAt(i);
+      if (inQ) {
+        if (ch === '"') {
+          if (s.charAt(i + 1) === '"') { cur += '"'; i++; }
+          else inQ = false;
+        } else cur += ch;
+      } else if (ch === '"') {
+        inQ = true;
+      } else if (ch === ',') {
+        row.push(cur); cur = '';
+      } else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && s.charAt(i + 1) === '\n') i++;
+        row.push(cur); cur = ''; rows.push(row); row = [];
+      } else {
+        cur += ch;
+      }
+    }
+    if (cur.length || row.length) { row.push(cur); rows.push(row); }
+    return rows.filter(function (r) {
+      return r.some(function (v) { return String(v).trim() !== ''; });
+    });
+  }
+
+  function csvToCampaigns(text) {
+    var rows = parseCsv(text);
+    if (rows.length < 2) return [];
+    var header = rows[0].map(function (h) { return String(h).trim(); });
+    var out = [];
+    for (var r = 1; r < rows.length; r++) {
+      var obj = {};
+      for (var c = 0; c < header.length; c++) obj[header[c]] = rows[r][c] != null ? rows[r][c] : '';
+      if (obj.done != null) obj.done = /^(true|1|y|yes|완료)$/i.test(String(obj.done).trim());
+      if (obj.value != null) obj.value = Number(String(obj.value).replace(/[^0-9.-]/g, '')) || 0;
+      ['createdAt', 'updatedAt', 'completedAt'].forEach(function (k) {
+        if (obj[k] != null) obj[k] = Number(obj[k]) || 0;
+      });
+      out.push(obj);
+    }
+    return out;
+  }
+
+  function parseCampaignBackup(text) {
+    var s = String(text == null ? '' : text).replace(/^\uFEFF/, '').trim();
+    if (!s) return [];
+    if (s.charAt(0) === '{' || s.charAt(0) === '[') {
+      var data = JSON.parse(s);
+      var arr = Array.isArray(data) ? data : (data && Array.isArray(data.campaigns) ? data.campaigns : null);
+      if (!arr) throw new Error('백업 파일에서 캠페인 목록을 찾지 못했어요.');
+      return arr;
+    }
+    return csvToCampaigns(s);
+  }
+
+  /* ------------------------------------------------------------------
    * 가이드라인 체크리스트 분석
    * ------------------------------------------------------------------ */
   function analyzeDraft(draft, rawInputs) {
     draft = draft || {};
     var inputs = normalizeInputs(rawInputs);
-    var body = String(draft.blogBody == null ? '' : draft.blogBody);
+    var rawBody = String(draft.blogBody == null ? '' : draft.blogBody);
+    var body = stripPhotoGuides(rawBody);
     var nonSpaceCount = countNonSpace(body);
     var target = inputs.targetLength;
 
@@ -1373,7 +1683,8 @@
     var keywords = inputs.keywords.map(function (k) {
       var needle = stripSpaces(k).toLowerCase();
       var count = countOccurrences(bodyNorm, needle);
-      return { keyword: k, count: count, ok: count >= 1 };
+      var density = (nonSpaceCount > 0 && needle.length) ? Math.round(((count * needle.length) / nonSpaceCount) * 1000) / 10 : 0;
+      return { keyword: k, count: count, density: density, ok: count >= 1 };
     });
 
     var existingTitles = [];
@@ -1397,11 +1708,69 @@
       label: disc.label,
       applicable: inputs.disclosure !== 'none',
       ok: true,
-      found: false
+      found: false,
+      positionOk: true,
+      position: 'none'
     };
     if (disclosure.applicable) {
-      disclosure.found = new RegExp(disc.regex).test(combined);
-      disclosure.ok = disclosure.found;
+      var dRe = new RegExp(disc.regex);
+      disclosure.found = dRe.test(combined);
+      if (disclosure.found) {
+        var titleHas = false;
+        for (var ti = 0; ti < existingTitles.length; ti++) {
+          if (new RegExp(disc.regex).test(String(existingTitles[ti] || ''))) { titleHas = true; break; }
+        }
+        var bodyMatch = new RegExp(disc.regex).exec(body);
+        var frontHas = false;
+        if (bodyMatch) {
+          frontHas = countNonSpace(body.slice(0, bodyMatch.index)) <= 220;
+        }
+        disclosure.position = titleHas ? 'title' : (frontHas ? 'front' : 'late');
+        disclosure.positionOk = titleHas || frontHas;
+        disclosure.ok = disclosure.found;
+      } else {
+        disclosure.positionOk = false;
+        disclosure.ok = false;
+      }
+    }
+
+    // 불명확한 표기 표현 검사 (공정위 심사지침 관점)
+    var ambiguity = { applicable: inputs.disclosure !== 'none', ok: true, phrases: [] };
+    if (ambiguity.applicable) {
+      var scan = combined.replace(/#[0-9A-Za-z가-힣_]+/g, ' ');
+      if (inputs.product) scan = scan.split(inputs.product).join(' ');
+      if (inputs.product) scan = scan.split(stripSpaces(inputs.product)).join(' ');
+      var seenLabels = {};
+      for (var ai = 0; ai < AMBIGUOUS_DISCLOSURE.length; ai++) {
+        var item = AMBIGUOUS_DISCLOSURE[ai];
+        if (item.re.test(scan) && !seenLabels[item.label]) {
+          seenLabels[item.label] = 1;
+          ambiguity.phrases.push(item.label);
+        }
+      }
+      ambiguity.ok = ambiguity.phrases.length === 0;
+    }
+
+    // 키워드 밀도 (키워드 스터핑 경고)
+    var worst = null;
+    keywords.forEach(function (k) {
+      if (!worst || k.density > worst.density || (k.density === worst.density && k.count > worst.count)) worst = k;
+    });
+    var stuffing = {
+      applicable: keywords.length > 0,
+      ok: true,
+      maxCount: worst ? worst.count : 0,
+      maxDensity: worst ? worst.density : 0,
+      worst: worst ? worst.keyword : '',
+      warnings: []
+    };
+    if (stuffing.applicable) {
+      keywords.forEach(function (k) {
+        if (k.count >= 15 || k.density >= 12) {
+          stuffing.warnings.push({ keyword: k.keyword, count: k.count, density: k.density });
+        }
+      });
+      stuffing.ok = stuffing.warnings.length === 0;
     }
 
     var lengthOk = nonSpaceCount >= target;
@@ -1410,12 +1779,18 @@
 
     var checks = [lengthOk, titlesOk, hashtagsOk];
     keywords.forEach(function (k) { checks.push(k.ok); });
-    if (disclosure.applicable) checks.push(disclosure.found);
+    if (disclosure.applicable) {
+      checks.push(disclosure.found);
+      if (disclosure.found) checks.push(disclosure.positionOk);
+      checks.push(ambiguity.ok);
+    }
+    if (stuffing.applicable) checks.push(stuffing.ok);
     var passedCount = 0;
     for (var c = 0; c < checks.length; c++) { if (checks[c]) passedCount++; }
 
     return {
       nonSpaceCount: nonSpaceCount,
+      rawNonSpaceCount: countNonSpace(rawBody),
       target: target,
       lengthOk: lengthOk,
       lengthDiff: nonSpaceCount - target,
@@ -1424,6 +1799,8 @@
       allKeywordsOk: keywords.every(function (k) { return k.ok; }),
       missingKeywords: keywords.filter(function (k) { return !k.ok; }).map(function (k) { return k.keyword; }),
       disclosure: disclosure,
+      ambiguity: ambiguity,
+      stuffing: stuffing,
       titleCount: existingTitles.length,
       titlesOk: titlesOk,
       hashtagCount: existingTags.length,
@@ -1452,6 +1829,19 @@
     parseKeywords: parseKeywords,
     splitNotes: splitNotes,
     normalizeInputs: normalizeInputs,
+    stripPhotoGuides: stripPhotoGuides,
+    insertPhotoGuides: insertPhotoGuides,
+    blogBodyToRichHtml: blogBodyToRichHtml,
+    standardDisclosureText: standardDisclosureText,
+    replaceAmbiguousWording: replaceAmbiguousWording,
+    campaignsToCsv: campaignsToCsv,
+    parseCsv: parseCsv,
+    csvToCampaigns: csvToCampaigns,
+    parseCampaignBackup: parseCampaignBackup,
+    // constants
+    CATEGORIES: CATEGORIES,
+    PHOTO_SLOTS: PHOTO_SLOTS,
+    AMBIGUOUS_DISCLOSURE: AMBIGUOUS_DISCLOSURE,
     // engine
     generateLocal: generateLocal,
     buildAiMessages: buildAiMessages,

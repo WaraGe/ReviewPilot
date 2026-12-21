@@ -1,11 +1,15 @@
-# ✍️ ReviewPilot (리뷰파일럿) — Chrome 확장 v0.2.0
+# ✍️ ReviewPilot (리뷰파일럿) — Chrome 확장 v0.3.0
 
 > **체험단 마감 보드**와 **네이버 블로그·인스타그램·유튜브 쇼츠 원고 생성기**를 하나로 합친
 > 사이드 패널 확장 프로그램입니다. 마감일을 놓치지 않고, 필수 키워드와 목표 글자수에 맞춘
 > 원고를 **10초 만에** 완성해 보세요.
 
-- **🗂️ 마감 보드 (v0.2.0 신규)** — 체험단 캠페인을 등록하고 남은 건수 · 가장 급한 D-day · 총 제공 가치(원)를 한눈에 확인합니다. `전체 / 작성 전 / 완료` 필터, 가까운 마감순 자동 정렬, `보드에 저장` 원클릭 등록, `원고 쓰기` 자동 채우기, `완료` 추적까지 지원합니다. (`chrome.storage.local`의 `rp.campaigns`)
-- **📘 상세 사용 설명서 (v0.2.0 신규)** — 사이드 패널의 **사용법** 탭, 확장 내 전체 가이드 페이지 `guide.html`, 저장소의 `docs/index.html`(GitHub Pages용 랜딩·가이드), 그리고 이 README에서 단계별로 안내합니다.
+- **📝 스마트에디터 ONE 서식 복사 · 바로 넣기 (v0.3.0 신규)** — 블로그 본문을 소제목(`<h3>`·인용구·사진 슬롯이 살아 있는 **HTML + 텍스트**로 한 번에 복사하고, 네이버 블로그 글쓰기 탭을 열어 두면 **📝 블로그에 바로 넣기**로 제목·본문을 자동 입력합니다. 본문에는 업종에 맞는 `[사진 1]~[사진 4]` 배치 가이드 슬롯이 들어가며(끄기 가능), 글자수 계산에서는 제외됩니다.
+- **✅ 공정위 스마트 검수기 (v0.3.0 신규)** — 기존 체크리스트(글자수·키워드·표기 문구·제목/해시태그)에 **표기 위치**(제목 또는 본문 앞부분), **표현 명확성**(“체험단·체험 후기” 같은 모호한 표현 경고), **키워드 밀도**(키워드 스터핑 경고)를 추가했고, **표준 문구로 보완** 버튼으로 “제목·제공받아 작성한 후기” 표기를 한 번에 바로잡습니다.
+- **🎛️ 업종 프리셋 · 내 말투 학습 (v0.3.0 신규)** — 맛집·카페 / 뷰티·제품 / 숙소·여행 / 소상공인·매장 홍보 등 업종 프리셋 5종, 내가 쓴 글을 AI 문체 참고로 넘기는 **내 말투 학습 샘플**, 현재 설정을 이름으로 묶어 저장하는 **프리셋 저장**(`rp.presets`)을 지원합니다.
+- **💾 마감 보드 JSON/CSV 백업·가져오기 (v0.3.0 신규)** — 보드 탭에서 **⬇ JSON / ⬇ CSV**로 내보내고 **⬆ 가져오기**로 복원합니다. 이번 달 완료한 캠페인의 **이번 달 제공 가치**도 요약 바에 추가되었습니다.
+- **🗂️ 마감 보드 (v0.2.0)** — 체험단 캠페인을 등록하고 남은 건수 · 가장 급한 D-day · 총 제공 가치(원)를 한눈에 확인합니다. `전체 / 작성 전 / 완료` 필터, 가까운 마감순 자동 정렬, `보드에 저장` 원클릭 등록, `원고 쓰기` 자동 채우기, `완료` 추적까지 지원합니다. (`chrome.storage.local`의 `rp.campaigns`)
+- **📘 상세 사용 설명서 (v0.2.0)** — 사이드 패널의 **사용법** 탭, 확장 내 전체 가이드 페이지 `guide.html`, 저장소의 `docs/index.html`(GitHub Pages용 랜딩·가이드), 그리고 이 README에서 단계별로 안내합니다.
 - **API 키 없이 바로 동작** — 무료 로컬 템플릿 엔진이 브라우저 안에서 즉시 원고를 생성합니다.
 - **AI 고도화 모드(선택)** — OpenAI 또는 Google Gemini API 키를 넣으면 더 자연스러운 맞춤 원고를 생성합니다(하루 3회 무료 체험).
 - **체험단 가이드 자동 채우기** — 레뷰 · 강남맛집 · 디너의여왕 같은 체험단 캠페인 페이지에서 제목·키워드·제공 내역을 읽어 입력 폼을 자동으로 채웁니다.
@@ -20,7 +24,7 @@
 
 ### 준비물
 - Google Chrome **114 이상** (사이드 패널 API 지원 버전)
-- GitHub 릴리스에서 내려받은 `review-pilot-v0.2.0.zip`
+- GitHub 릴리스에서 내려받은 `review-pilot-v0.3.0.zip`
 
 ### 저장소 경로 안내 (v0.1.0 안내 수정)
 - **이 저장소의 루트가 곧 확장 프로그램 폴더입니다.** `manifest.json`이 저장소 루트(`/`)에 있습니다.
@@ -52,9 +56,11 @@
 - **요약 바**
   - **남은 캠페인**: 아직 완료하지 않은 캠페인 건수
   - **가장 급한 마감**: 남은 캠페인 중 가장 가까운 D-day (`오늘 마감`, `D-1`, `D-2`, `D+1 지남`, `일정 미정`, 모두 완료 시 `모두 완료`)
+  - **이번 달 제공 가치 (v0.3.0)**: 이번 달에 완료 처리한 캠페인(`completedAt`)의 제공 가치 합계
   - **총 제공 가치**: 등록한 캠페인의 제공 가치(원) 합계
   - **작성 완료**: 완료로 표시한 캠페인 건수
 - **필터 pills**: `전체` / `작성 전` / `완료`
+- **백업 도구 (v0.3.0)**: `⬇ JSON` (전체 백업) / `⬇ CSV` (스프레드시트용·UTF-8 BOM) / `⬆ 가져오기` (JSON·CSV 복원, 중복 ID는 건너뜀)
 - **자동 정렬**: 완료 여부(작성 전 먼저) → 가까운 마감일 순 → 최근 등록 순
 - **캠페인 추가(+) / 수정 모달 필드**
 
@@ -96,6 +102,10 @@
 | **목표 글자수** | `800자` / `1,000자` / `1,500자` (공백 제외 기준) |
 | **협찬/내돈내산 표기** | `협찬 표기` / `내돈내산` / `표기 안 함` — 선택에 따라 본문·캡션·쇼츠에 표기 문구를 넣고, 체크리스트가 포함 여부를 검사합니다. |
 | **말투 선택** | `친근한 일상체` / `꼼꼼한 정보체` / `솔직 담백체` |
+| **업종 · 콘텐츠 프리셋** (v0.3.0) | `기본·자유 후기` / `맛집·카페` / `뷰티·제품` / `숙소·여행` / `소상공인·매장 홍보`. 업종별 문장 힌트·AI 구조 가이드·사진 슬롯 라벨을 반영합니다. |
+| **사진 배치 가이드** (v0.3.0) | `자동 삽입`(기본) / `넣지 않음`. 본문 중간에 업종별 `[사진 1]~[사진 4]` 슬롯을 넣습니다. |
+| **내 말투 학습 샘플** (v0.3.0) | 내가 쓴 글 2~3문장(최대 800자). AI 모드에서 종결어미·문장 길이·이모지 빈도·문단 호흡을 참고합니다. |
+| **저장한 프리셋** (v0.3.0) | 이름을 정해 현재 업종·말투·글자수·표기·사진 가이드·말투 샘플을 저장·적용·삭제합니다. (`rp.presets`) |
 | **생성 모드** | `무료 로컬` (기본 · API 키 불필요 · 무제한) 또는 `AI 고도화` (API 키 필요 · 하루 3회 무료 체험) |
 
 ### 2.4 원고 생성하기
@@ -139,11 +149,41 @@
 - **`guide.html`** (확장 루트): 설치, 마감 보드 필드 표, 전체 워크플로, 체크리스트 규칙, AI 키 발급, FAQ, 개인정보·보안 요약을 담은 확장 내 상세 설명서 페이지입니다.
 - **`docs/index.html`** (저장소 `docs/`): GitHub Pages에서 바로 서빙할 수 있는 독립형 한국어 랜딩·가이드 페이지입니다(외부 의존성 0, 인라인 스크립트 0). 저장소 **Settings → Pages → Branch: `main` / `/docs`** 로 설정하면 `https://warage.github.io/ReviewPilot/` 에서 열립니다. `docs/.nojekyll` 포함.
 
+### 2.9 v0.3.0 — 스마트에디터 서식 복사 · 바로 넣기 · 스마트 검수기 · 프리셋 · 백업
+
+#### 📝 네이버 블로그 스마트에디터 ONE 서식 복사 · 바로 넣기
+- 결과 탭 **네이버 블로그 본문** 카드에서
+  - **서식 복사**: 본문을 서식 있는 HTML(`<h3>` 소제목, 인용구 `<blockquote>`, `·` 불릿, 점선 사진 슬롯 박스, 파란 해시태그 문단)과 일반 텍스트를 **동시에** 클립보드에 복사합니다(`ClipboardItem` `text/html` + `text/plain`). 네이버 블로그 스마트에디터 ONE에서 **Ctrl+V**로 붙여넣으면 소제목·문단 구조가 유지됩니다.
+  - **복사**: 기존처럼 서식 없는 일반 텍스트만 복사합니다.
+  - **📝 블로그에 바로 넣기**: 네이버 블로그 글쓰기 탭(`blog.naver.com`)이 열려 있을 때 제목 후보 1번과 본문을 해당 탭의 제목·본문 영역에 입력합니다. 클릭한 순간의 활성 탭에만 `activeTab` + `scripting`으로 1회 실행되며, 스마트에디터 요소를 찾지 못하면 안내 배너를 띄우고 **서식 복사 → Ctrl+V**로 안전하게 대체할 수 있습니다. 네이버 블로그가 아닌 탭에서는 실행하지 않고 안내합니다.
+- **사진 배치 가이드(자동 삽입 / 넣지 않음)**: 작성 탭에서 켜면 본문 중간에 업종별 `[사진 1: 매장 외관·간판]`~`[사진 4: 메뉴판·위치/주차 안내]` 슬롯이 들어갑니다. 사진을 올린 뒤 슬롯 문구만 지우면 됩니다. 사진 슬롯은 글자수·키워드 계산에서 제외됩니다.
+
+#### ✅ 공정위 스마트 검수기 (체크리스트 추가 항목)
+기존 항목에 더해 아래 3가지를 실시간으로 검사합니다.
+| 항목 | 규칙 |
+|---|---|
+| **표기 위치** | 협찬/내돈내산 문구가 **제목** 또는 **본문 앞부분(공백 제외 220자 이내)**에 있어야 통과. 뒤쪽에만 있으면 ⚠️ |
+| **표현 명확성** | `체험단`, `체험 후기`, `~에서 보내주셨어요`, `소정의 수수료를 지급받을 수 있음` 같은 모호한 표현을 경고. (업체/상품명·해시태그 제외) |
+| **키워드 밀도** | 같은 키워드가 15회 이상이거나 공백 제외 글자수의 12% 이상을 차지하면 키워드 스터핑 경고 |
+- 경고가 있으면 체크리스트 아래 **✅ 표준 문구로 보완** 버튼이 나타납니다. 누르면 본문 맨 앞에 `✔ 협찬 안내: {업체}에서 제품·서비스를 무료로 제공받아 작성한 솔직한 후기입니다.` (또는 내돈내산 문구)를 넣고, 모호한 표현을 다듬습니다.
+- AI 모드에서도 표기 문구가 빠지면 본문 **앞부분**에 자동 삽입합니다.
+
+#### 🎛️ 업종 프리셋 · 내 말투 학습 · 프리셋 저장
+- **업종 · 콘텐츠 프리셋**: `기본·자유 후기` / `맛집·카페` / `뷰티·제품` / `숙소·여행` / `소상공인·매장 홍보`. 로컬 생성 시 업종별 문장 힌트를 추가하고, AI 프롬프트에는 업종별 구조 가이드를 넣습니다.
+- **내 말투 학습 샘플**(최대 800자): 내가 예전에 쓴 글 2~3문장을 붙여넣으면 AI 모드 프롬프트에 `[사용자의 기존 글 말투 샘플]`로 들어가 종결어미·문장 길이·이모지 빈도·문단 호흡을 참고합니다(내용 모방 금지 지시 포함).
+- **저장한 프리셋**: 프리셋 이름을 입력하고 **저장** → 현재 업종·말투·글자수·표기·사진 가이드·말투 샘플이 묶여 `rp.presets`에 저장됩니다(최대 20개, 이름이 같으면 업데이트). 드롭다운에서 고르면 한 번에 적용되고 **삭제**로 지웁니다.
+- AI 프롬프트 품질: 표기 문구를 모호한 표현 없이 명확하게 쓰도록 지시하고, 필수 키워드는 각 2~4회 자연스럽게 쓰고 키워드 스터핑을 금지합니다.
+
+#### 💾 마감 보드 백업 · 복원
+- **⬇ JSON**: `review-pilot-campaigns-YYYY-MM-DD.json` (`{ app, version, exportedAt, campaigns }`)로 내보내기
+- **⬇ CSV**: `review-pilot-campaigns-YYYY-MM-DD.csv` (UTF-8 BOM, 헤더: `id,title,due,channel,platform,value,keywords,note,done,createdAt,updatedAt,completedAt`)
+- **⬆ 가져오기**: JSON(배열 또는 `{campaigns}`) 또는 CSV를 읽어 캠페인을 추가합니다. 같은 ID는 중복으로 건너뛰고, 빈 제목·잘못된 날짜·음수 가치 등은 자동으로 정제합니다.
+
 ---
 
 ## 3. 무료 vs Pro 요금제 (수익화 모델)
 
-> v0.2.0은 **로컬 프로토타입**입니다. 결제·라이선스 서버는 아직 연결되어 있지 않으며, 설정 탭의 `PRO (출시 예정)` 카드는 사전 안내용입니다.
+> v0.3.0은 **로컬 프로토타입**입니다. 결제·라이선스 서버는 아직 연결되어 있지 않으며, 설정 탭의 `PRO (출시 예정)` 카드는 사전 안내용입니다. v0.3.0의 스마트에디터 서식 복사·바로 넣기, 스마트 검수기, 프리셋, 백업은 지금 모두 무료로 체험할 수 있습니다.
 
 | 구분 | **Free** | **Pro** |
 |---|---|---|
@@ -170,7 +210,7 @@
 
 ### 4.1 Chrome Web Store 출시
 1. **개발자 계정 등록**: Chrome Web Store Developer Dashboard에서 1회 등록비($5) 결제.
-2. **이 zip 업로드**: `review-pilot-v0.2.0.zip` 을 그대로 업로드합니다. (`manifest.json`이 zip 루트에 있어 스토어 심사 규격에 맞습니다. 새 버전을 올릴 때는 `manifest.json`의 `version`을 올린 뒤 다시 압축하세요.)
+2. **이 zip 업로드**: `review-pilot-v0.3.0.zip` 을 그대로 업로드합니다. (`manifest.json`이 zip 루트에 있어 스토어 심사 규격에 맞습니다. 새 버전을 올릴 때는 `manifest.json`의 `version`을 올린 뒤 다시 압축하세요.)
    - zip에는 확장 실행에 필요한 파일만 들어 있습니다(`docs/`는 GitHub Pages용이라 제외).
 3. **스토어 등록정보(Store listing) 작성**
    - 이름: `ReviewPilot 리뷰파일럿 — 체험단·블로그·쇼츠 원고 생성기`
@@ -189,7 +229,7 @@
    | `host_permissions`: `api.openai.com`, `generativelanguage.googleapis.com` | 사용자가 AI 고도화 모드를 선택했을 때 해당 AI 서버로 원고 생성 요청 전송 |
    - 외부 서버 없음, 광고·트래킹 없음, 원격 코드 로딩 없음(모든 JS가 패키지 내부에 있음)을 심사 노트(Test instructions)에 명시하세요.
 6. **심사 제출**: 보통 1~3일(수정 요청 시 권한 사유·스크린샷 보완). `chrome://extensions`에서 로드해 기본 동작을 먼저 확인합니다.
-7. **버전 관리**: 스토어 제출 시마다 `manifest.json`의 `version`을 올립니다(예: 0.2.0 → 0.2.1 → 0.3.0).
+7. **버전 관리**: 스토어 제출 시마다 `manifest.json`의 `version`을 올립니다(예: 0.2.0 → 0.3.0 → 1.0.0).
 
 ### 4.2 결제 · 구독 연동
 - **해외 결제(글로벌) — LemonSqueezy (권장)**
@@ -216,25 +256,32 @@
 - **제휴**: 체험단 플랫폼(레뷰·강남맛집·디너의여왕 등) 캠페인 운영자 대상 "리뷰 품질 가이드 준수 도구" B2B 제안
 - **랜딩 페이지**: `docs/index.html`을 GitHub Pages에 올려 설치 안내·요금제·개인정보처리방침 게시 후 스토어 링크 연결 (`reviewpilot.kr` 같은 도메인 연결 가능)
 
-### 4.5 다음 단계 로드맵 (v0.3+)
-> v0.2.0에서 **마감 보드 통합 + 상세 사용 설명서**를 완료했습니다. 아래는 이후 Pro/고도화 항목입니다.
+### 4.5 다음 단계 로드맵 (v0.3 → v1.0.0)
+> v0.2.0에서 **마감 보드 통합 + 상세 사용 설명서**를, v0.3.0에서 **스마트에디터 ONE 서식 복사·바로 넣기 + 공정위 스마트 검수기 + 업종/말투 프리셋 + JSON/CSV 백업**을 완료했습니다.
 
-1. **네이버 블로그 자동 입력**(Pro): `smartEditor` content script로 제목·본문·해시태그를 커서 위치에 삽입(사용자가 버튼을 누를 때만 동작)
-2. **키워드 분석기**(Pro): 네이버 검색 자동완성·문서 수 기반 경쟁도/노출 키워드 제안
-3. **Pro 라이선스·결제**: LemonSqueezy → 라이선스 활성화 UI → 서버 프록시 AI
-4. **말투 프리셋 저장**(Pro): 업종(맛집/뷰티/카페/여행/제품)별 커스텀 프롬프트
-5. **보드 고도화**: 캠페인별 원고 연결, 마감 임박 알림(브라우저 알림), CSV 내보내기/가져오기
-6. **히스토리 확장·검색**, **쿠팡파트너스/애드픽 링크 삽입**, **영어(English) UI**로 해외 크리에이터 공략
-7. **품질 개선**: AI 채점(가독성·키워드 밀도), 체험단 플랫폼별 가이드 규칙 체커(사진 장수·필수 문구 등)
+#### v1.0.0 정식 출시 전 체크리스트
+- [ ] **Chrome Web Store MV3 심사**: 단일 목적·권한 사유 문서 최종 점검 (`activeTab`·`scripting` 유지, `<all_urls>` 미사용)
+- [ ] **개인정보처리방침·데이터 사용 고지**: 스토어 등록정보에 AI 전송 범위 명시·게시
+- [ ] **실제 사이트 회귀 테스트**: 레뷰·강남맛집·디너의여왕 가이드 파싱 + 네이버 스마트에디터 ONE 서식 복사·바로 넣기 셀렉터 실화면 검증 및 업데이트
+- [x] **JSON/CSV 백업·복원** (v0.3.0 구현)
+- [ ] **Pro 라이선스·결제**: LemonSqueezy(글로벌) 또는 토스페이먼츠·포트원(국내) + 웹훅 + Cloudflare Workers 등 경량 백엔드. 결제 시크릿·AI 마스터 키는 확장에 넣지 않음
+- [ ] **Pro AI 크레딧**: 사용자 API 키 없이 쓰는 서버 프록시 AI + 사용량 제한
+- [ ] **월별 제공 가치 리포트(CSV)**·우선 지원 이메일·요금제/랜딩 최신화
+- [ ] **품질·확장**: AI 프롬프트 A/B 점검, 키워드 분석기(경쟁도·검색 의도), 히스토리 검색, 스토어 스크린샷·프로모션 타일 제출
+
+#### v1.0 이후 아이디어
+1. **키워드 분석기**(Pro): 네이버 검색 자동완성·문서 수 기반 경쟁도/노출 키워드 제안
+2. **보드 고도화**: 캠페인별 원고 연결, 마감 임박 브라우저 알림
+3. **확장**: 히스토리 검색, 쿠팡파트너스/애드픽 링크 삽입, 영어(English) UI
 
 ---
 
 ## 5. 개인정보 · 보안
 
 - **수집하는 개인정보 없음**: 개발자 서버가 없으며, 어떤 데이터도 외부로 자동 전송되지 않습니다.
-- **로컬 저장**: 마감 보드 캠페인(`rp.campaigns`), 원고 히스토리(최근 10개, `rp.history`), 입력 폼 상태·활성 캠페인(`rp.state`), 설정·API 키(`rp.settings`), 일일 사용량(`rp.usage`)은 모두 `chrome.storage.local`(이 브라우저 프로필)에만 저장됩니다. 설정 탭의 **모든 데이터 초기화**로 한 번에 삭제할 수 있습니다.
-- **페이지 접근 범위**: 사용자가 **현재 페이지 가이드 가져오기** 버튼을 누른 순간의 활성 탭만 `activeTab` 권한으로 읽습니다(제목·선택 문구·본문 텍스트). 다른 탭이나 방문 기록은 읽지 않습니다.
-- **AI 모드 데이터 전송**: `AI 고도화` 모드를 직접 실행했을 때에만 입력 내용(업체/상품명, 메모, 키워드, 가이드 텍스트 3,000자 이내)이 선택한 제공자(OpenAI 또는 Google Gemini) API로 전송됩니다. `무료 로컬 템플릿` 모드는 네트워크 통신을 전혀 하지 않습니다.
+- **로컬 저장**: 마감 보드 캠페인(`rp.campaigns`, 완료 시각 `completedAt` 포함), 원고 히스토리(최근 10개, `rp.history`), 저장한 프리셋(`rp.presets`), 입력 폼 상태·활성 캠페인(`rp.state`), 설정·API 키(`rp.settings`), 일일 사용량(`rp.usage`)은 모두 `chrome.storage.local`(이 브라우저 프로필)에만 저장됩니다. 설정 탭의 **모든 데이터 초기화**로 한 번에 삭제할 수 있습니다.
+- **페이지 접근 범위**: 사용자가 **현재 페이지 가이드 가져오기** 또는 **블로그에 바로 넣기** 버튼을 누른 순간의 활성 탭만 `activeTab` 권한으로 사용합니다. 가이드 가져오기는 제목·선택 문구·본문 텍스트를 읽고, 바로 넣기는 `blog.naver.com` 글쓰기 탭의 제목·본문 영역에만 입력합니다. 다른 탭이나 방문 기록은 읽지 않습니다.
+- **AI 모드 데이터 전송**: `AI 고도화` 모드를 직접 실행했을 때에만 입력 내용(업체/상품명, 메모, 키워드, 가이드 텍스트 3,000자 이내, 내 말투 학습 샘플 800자 이내, 업종 프리셋)이 선택한 제공자(OpenAI 또는 Google Gemini) API로 전송됩니다. `무료 로컬 템플릿` 모드는 네트워크 통신을 전혀 하지 않습니다.
 - **API 키**: `chrome.storage.local`에만 저장되며(동기화되지 않음), 요청 시 `Authorization`/`x-goog-api-key` 헤더로 해당 제공자에게만 전송됩니다. Pro 출시 후에는 키 입력 없이 서버 프록시로 전환합니다.
 - **개인정보처리방침 초안(스토어 등록용)**: "ReviewPilot은 어떤 개인정보도 수집·저장·판매하지 않습니다. 모든 설정, 마감 보드 캠페인과 원고 초안은 사용자의 브라우저 로컬 저장소에 보관되며, 사용자가 AI 고도화 모드를 실행한 경우에 한해 입력한 텍스트가 선택한 AI 제공자의 API로 전송됩니다. 문의: (이메일 기재)"
 - **책임 있는 사용**: 네이버 블로그 등 플랫폼 정책상 경제적 이해관계(협찬·제공·원고료) 표기가 필수입니다. 이 확장은 표기 문구 누락을 체크리스트로 경고하지만, 최종 게시 책임은 사용자에게 있습니다. AI가 생성한 원고는 사실 관계를 사용자가 직접 확인한 뒤 게시하세요.
@@ -247,57 +294,59 @@
 
 ```
 ReviewPilot/                      ← 저장소 루트 (= Chrome에 로드하는 확장 폴더)
-├── manifest.json                 Manifest V3 설정 (v0.2.0 · sidePanel, activeTab, storage, scripting, AI API host 권한)
+├── manifest.json                 Manifest V3 설정 (v0.3.0 · sidePanel, activeTab, storage, scripting, AI API host 권한)
 ├── background.js                 서비스 워커 — 아이콘 클릭 시 사이드 패널 열기 설정
-├── sidepanel.html                사이드 패널 UI (작성 / 마감 보드 / 결과 / 히스토리 / 사용법 / 설정 탭 + 보드 모달)
-├── sidepanel.js                  UI 상태 · 마감 보드(rp.campaigns) · 활성 캠페인 추적 · 가이드 가져오기 · 생성 오케스트레이션 · 체크리스트 · 복사 · 히스토리
-├── generator.js                  로컬 템플릿 엔진 · AI 프롬프트/응답 정규화 · OpenAI·Gemini 호출 · 체크리스트 분석
-├── styles.css                    라이트/다크 테마 · 컴팩트 사이드 패널 · 보드/모달/가이드 스타일
-├── guide.html                    확장 내 상세 사용 설명서 페이지 (v0.2.0)
+├── sidepanel.html                사이드 패널 UI (작성 / 마감 보드 / 결과 / 히스토리 / 사용법 / 설정 탭 + 보드 모달 · v0.3.0 프리셋/백업/바로 넣기 UI)
+├── sidepanel.js                  UI 상태 · 마감 보드(rp.campaigns) · 프리셋(rp.presets) · 가이드 가져오기 · 생성 오케스트레이션 · 스마트 검수 체크리스트 · 서식 복사 · 블로그 바로 넣기 · JSON/CSV 백업 · 히스토리
+├── generator.js                  로컬 템플릿 엔진 · AI 프롬프트/응답 정규화 · 서식 HTML 변환 · 스마트 검수 분석 · CSV 백업 유틸
+├── styles.css                    라이트/다크 테마 · 컴팩트 사이드 패널 · 보드/모달/가이드/프리셋 스타일
+├── guide.html                    확장 내 상세 사용 설명서 페이지 (v0.3.0)
 ├── icons/
 │   ├── icon16.png
 │   ├── icon48.png
 │   └── icon128.png
 ├── README.md                     이 문서
 └── docs/                         GitHub Pages용 (확장 zip에는 미포함)
-    ├── index.html                독립형 한국어 랜딩·가이드 페이지 (v0.2.0)
+    ├── index.html                독립형 한국어 랜딩·가이드 페이지 (v0.3.0)
     └── .nojekyll                 GitHub Pages Jekyll 처리 비활성화
 ```
 
 ### 주요 저장 키 (`chrome.storage.local`)
 | 키 | 내용 |
 |---|---|
-| `rp.campaigns` | **마감 보드 캠페인 배열 (v0.2.0)** — `{ id, title, due, channel, platform, value, keywords, note, done, createdAt, updatedAt }` |
+| `rp.campaigns` | **마감 보드 캠페인 배열** — `{ id, title, due, channel, platform, value, keywords, note, done, completedAt, createdAt, updatedAt }` (`completedAt`은 v0.3.0의 이번 달 제공 가치 집계용) |
 | `rp.settings` | `{ mode, provider, apiKeys: {openai, gemini}, models: {openai, gemini}, theme }` |
-| `rp.state` | 마지막 입력 폼(채널 포함), 마지막 결과, 페이지 가이드 컨텍스트, **`activeCampaignId`**, 활성 탭, 시드 |
+| `rp.state` | 마지막 입력 폼(채널·업종 프리셋·사진 가이드·말투 샘플 포함), 마지막 결과, 페이지 가이드 컨텍스트, **`activeCampaignId`**, 활성 탭, 시드 |
 | `rp.history` | 최근 원고 10개 (입력·결과·생성시각·모드) |
+| `rp.presets` | **저장한 프리셋 배열 (v0.3.0)** — `{ id, name, category, tone, targetLength, disclosure, photoGuide, styleSample }` (최대 20개) |
 | `rp.usage` | `{ date: 'YYYY-MM-DD', aiCount }` — 무료 AI 체험 일일 카운터 |
 
 ---
 
-## 7. v0.2.0 검증 결과
+## 7. v0.3.0 검증 결과
 
 | 항목 | 결과 |
 |---|---|
-| `manifest.json` JSON 문법 | ✅ 유효 (`version: "0.2.0"`, Manifest V3, permissions: sidePanel/activeTab/storage/scripting, host_permissions: OpenAI·Gemini, 설명에 마감 보드 통합 반영) |
+| `manifest.json` JSON 문법 | ✅ 유효 (`version: "0.3.0"`, Manifest V3, permissions: sidePanel/activeTab/storage/scripting, host_permissions: OpenAI·Gemini, 새 권한 추가 없음) |
 | 참조 파일 존재 확인 | ✅ `background.js`, `sidepanel.html`, `styles.css`, `generator.js`, `sidepanel.js`, `guide.html`, `icons/icon16·48·128.png` 모두 존재. `manifest.json` 참조 파일 전부 존재 |
-| JS 문법 검사 | ✅ `background.js` · `generator.js` · `sidepanel.js` 모두 오류 0 (QuickJS `new Function` + Esprima `parseScript` 이중 검사. 이 환경에는 Node.js가 없어 `node --check` 대신 사용) |
+| JS 문법 검사 | ✅ `background.js` · `generator.js` · `sidepanel.js` 모두 오류 0 (QuickJS `new Function` + Esprima `parseScript` 이중 검사. Node.js 없는 환경) |
 | HTML 정적 검사 | ✅ `sidepanel.html`·`guide.html`·`docs/index.html` 인라인 `<script>` 0개, 인라인 `on*` 핸들러 0개, 중복 id 0개, JS에서 참조하는 `getElementById` id 누락 0개, 내부 앵커 링크 누락 0개 |
 | 아이콘 PNG | ✅ 16×16 / 48×48 / 128×128 RGBA 유효 PNG (v0.1.0 자산 그대로 사용) |
-| 마감 보드 UI 테스트 | ✅ 모의 DOM(QuickJS)으로 **14개 시나리오 전부 통과**: 초기 빈 보드 → 추가 모달·빈 제목 검증 → 저장(`rp.campaigns`) → D-day 배지·요약(남은 건수·가장 급한 마감·총 제공 가치·완료) → 마감순 정렬 → 지난 마감 `D+N` 배지 → 수정 모달·2단계 삭제 → 필터(전체/작성 전/완료) → 완료 토글/정렬 → `원고 쓰기` 자동 채우기(업체명·키워드·메모·채널) + 활성 캠페인 바 → `보드에 저장` 업데이트/신규 등록 → 원고 복사 후 `완료로 표시` → 보드 반영 → 활성 캠페인 해제 → 사용법 탭 콘텐츠 → 전체 초기화(캠페인 포함) |
-| 저장·복원/정제 테스트 | ✅ `rp.campaigns`·`rp.state.activeCampaignId`·채널 입력을 미리 넣고 재로딩: 잘못된 항목(빈 제목) 제거, 잘못된 채널 기본값 보정, 음수 가치 0 처리, 활성 탭(`board`) 복원, 총 제공 가치 합산 정상 |
-| v0.1.0 기능 회귀 테스트 | ✅ 기존 UI 스모크 테스트 2종(`test_ui`, `test_ui2`) 그대로 통과: 가이드 가져오기 → 로컬 생성 → 체크리스트 실시간 갱신 → 7종 복사 → 재생성 → 히스토리 불러오기/삭제 → AI 모드(OpenAI/Gemini 모의 응답) → 일일 한도 → 오류 대체 생성 → 테마 전환 → 전체 초기화 |
-| 로컬 템플릿 엔진 스트레스 테스트 | ✅ 3개 말투 × 800/1,000/1,500자 × 협찬/내돈내산/표기없음 × 120 시드 × 다양한 업체명/키워드 **3,240개 조합** 모두에서 제목 5개·해시태그 10개·쇼츠 6컷, 모든 필수 키워드 포함, 공백 제외 목표 글자수 달성, 체크리스트 전항목 통과(실패 0), 미치환 플레이스홀더 0 |
-| 패키징 | ✅ `/workspace/review-pilot-v0.2.0.zip` (`manifest.json`이 zip 루트, 확장 실행 파일 + `guide.html` + `README.md` 포함, `docs/` 제외) |
-| GitHub 배포 | ✅ `main` 커밋 푸시 · GitHub Release `v0.2.0` + zip 에셋 업로드 (https://github.com/WaraGe/ReviewPilot/releases/tag/v0.2.0) |
+| 마감 보드 회귀 테스트 (`test_board_v030`) | ✅ 26개 assertion 통과 — 초기 빈 보드 → 추가·검증 → 저장 → D-day·요약 → 정렬 → 수정·2단계 삭제 → 필터 → 완료 토글 → `원고 쓰기` → `보드에 저장` → 복사 후 완료 표시 → 사용법 탭(7단계) → 전체 초기화 |
+| v0.3.0 신규 기능 테스트 (`test_v030`) | ✅ 9개 시나리오 통과 — 초깃값(v0.3.0/업종 5종/사진 가이드 on) → 프리셋 저장·적용 → 사진 슬롯 4개·새 체크리스트 통과 → 서식 복사(`text/html`+`text/plain`, h3/blockquote/사진 박스) → 모호 표현·표기 위치 경고 → 표준 문구 보완 → 키워드 스터핑 경고 → 네이버 블로그 바로 넣기(모의 에디터, 비네이버 탭 차단) → 이번 달 제공 가치·JSON/CSV 내보내기·가져오기(중복/오류 파일 포함) → 전체 초기화 |
+| 생성기 v0.3.0 유닛/엔진 스트레스 | ✅ `blogBodyToRichHtml`(HTML 이스케이프 포함), `analyzeDraft` 새 검사, `standardDisclosureText`, `replaceAmbiguousWording`, `campaignsToCsv`/`parseCampaignBackup` 왕복, AI 프롬프트(업종 가이드·말투 샘플·명확성·스터핑 지시) 및 AI 응답 정규화(앞부분 표기 자동 삽입·사진 슬롯) 확인. 로컬 엔진 **5,400개 조합**(5개 케이스 × 업종 5 × 말투 3 × 글자수 3 × 표기 3 × 사진 2 × 시드 4) 전부 제목 5·해시태그 10·쇼츠 6컷·키워드 포함·목표 글자수·체크리스트 전항목 통과·플레이스홀더 0 |
+| v0.1.0~v0.2.0 UI 회귀 테스트 (`test_ui`, `test_ui2`, `test_ai`) | ✅ 기존 스모크 테스트 통과 (가이드 가져오기 → 로컬/AI 생성 → 체크리스트 실시간 갱신 → 복사 → 재생성 → 히스토리 → 일일 한도 → 오류 대체 생성 → 테마 → 전체 초기화) |
+| 패키징 | ✅ `/workspace/review-pilot-v0.3.0.zip` (`manifest.json`이 zip 루트, 확장 실행 파일 + `guide.html` + `README.md` 포함, `docs/` 제외) |
+| GitHub 배포 | ✅ `main` 커밋 푸시 · GitHub Release `v0.3.0` + zip 에셋 업로드 (https://github.com/WaraGe/ReviewPilot/releases/tag/v0.3.0) |
 
-### 알려진 한계 (v0.2.0)
+### 알려진 한계 (v0.3.0)
 - 무료 로컬 템플릿은 문장 풀이 정해져 있어 반복 생성 시 표현이 겹칠 수 있습니다. ("다른 버전으로" 또는 AI 모드로 다양화)
 - AI 모드는 사용자 본인의 API 키가 필요하며, 무료 체험은 하루 3회로 제한됩니다(Pro 출시 시 무제한).
+- **네이버 블로그 바로 넣기는 베스트에프트**입니다. 스마트에디터 ONE의 화면 구조가 바뀌면 요소를 찾지 못할 수 있으며, 이 경우 안내 배너가 뜨고 **서식 복사 → Ctrl+V**로 붙여넣으면 됩니다. 실제 네이버 글쓰기 화면에서의 최종 셀렉터 검증은 v1.0.0 체크리스트에 포함되어 있습니다.
+- 서식 있는 HTML 붙여넣기의 결과는 스마트에디터 ONE 버전·브라우저에 따라 일부 스타일이 단순화될 수 있습니다. (소제목·문단·인용구 구조는 유지)
 - 마감 보드의 마감일은 사용자가 직접 입력하며, 공고 페이지에서 마감일을 자동으로 추출하지는 않습니다. `보드에 저장` 시 기본 마감일은 비워 두고(`일정 미정`), 보드 탭에서 입력합니다.
-- 보드 데이터는 브라우저 프로필 단위(`chrome.storage.local`)로 저장되어 다른 기기·프로필과 자동 동기화되지 않습니다. (CSV 내보내기/가져오기는 v0.3 로드맵)
-- 네이버 블로그 자동 입력·키워드 분석기는 Pro 로드맵입니다. v0.2에서는 복사→붙여넣기 방식입니다.
-- 페이지 가이드 가져오기는 `activeTab` 권한을 사용하므로, 사이드 패널을 연 직후의 탭에서 가장 안정적으로 동작합니다. 탭을 바꾼 뒤에는 확장 아이콘을 다시 클릭(또는 페이지 새로고침)해 주세요.
+- 보드 데이터는 브라우저 프로필 단위(`chrome.storage.local`)로 저장되어 다른 기기·프로필과 자동 동기화되지 않습니다. 기기 변경·재설치 전에는 보드 탭의 **⬇ JSON / ⬇ CSV**로 백업하세요. (가져오기는 같은 ID 중복을 건너뛰므로 반복 가져오기해도 안전합니다)
+- 페이지 가이드 가져오기·블로그 바로 넣기는 `activeTab` 권한을 사용하므로, 사이드 패널을 연 직후의 탭에서 가장 안정적으로 동작합니다. 탭을 바꾼 뒤에는 확장 아이콘을 다시 클릭(또는 페이지 새로고침)해 주세요.
 - AI 제공자 모델명은 제공자 사정에 따라 바뀔 수 있습니다. 404 오류가 나면 설정 탭에서 다른 모델을 선택하세요.
 - `docs/index.html`은 GitHub Pages에서 열 수 있도록 준비만 되어 있으며, 저장소 **Settings → Pages**에서 `main` / `/docs`를 선택해야 공개 URL이 활성화됩니다.
 
@@ -310,21 +359,28 @@ ReviewPilot/                      ← 저장소 루트 (= Chrome에 로드하는
   ```js
   // 예시 (Node가 있는 환경)
   const RPGen = require('./generator.js');
-  const draft = RPGen.generateLocal({ product: '성수 파스타', notes: '분위기 좋음', keywords: '강남 파스타, 데이트 추천', targetLength: 1000, disclosure: 'sponsor', tone: 'friendly' }, 7);
+  const draft = RPGen.generateLocal({ product: '성수 파스타', notes: '분위기 좋음', keywords: '강남 파스타, 데이트 추천', targetLength: 1000, disclosure: 'sponsor', tone: 'friendly', category: 'food', photoGuide: true }, 7);
   console.log(RPGen.analyzeDraft(draft, { product: '성수 파스타', keywords: '강남 파스타, 데이트 추천', targetLength: 1000, disclosure: 'sponsor', tone: 'friendly' }));
+  console.log(RPGen.blogBodyToRichHtml(draft.blogBody));
   ```
 - 마감 보드 모델·저장소는 `sidepanel.js`의 `STORAGE.campaigns`(`rp.campaigns`), `sanitizeCampaigns()`, `renderBoard()`, `openBoardModal()/saveBoardModal()`, `startCampaignDraft()`, `toggleCampaignDone()`에 모여 있습니다.
-- v0.2.0 신규 UI id: `tab-board`, `tab-guide`, `saveToBoardBtn`, `boardList`, `boardModal`, `activeCampaignBar`, `activeCampaignDoneBtn`, `channel` 등. 사이드패널 HTML의 모든 id는 `sidepanel.js`에서 참조합니다.
+- v0.3.0 신규 모듈 위치:
+  - `generator.js`: `CATEGORIES`, `PHOTO_SLOTS`, `AMBIGUOUS_DISCLOSURE`, `stripPhotoGuides()`/`insertPhotoGuides()`, `blogBodyToRichHtml()`, `standardDisclosureText()`, `replaceAmbiguousWording()`, `campaignsToCsv()`/`parseCsv()`/`csvToCampaigns()`/`parseCampaignBackup()`
+  - `sidepanel.js`: `rpInsertNaverBlog()`(페이지 주입용 독립 함수), `insertIntoNaverBlog()`, `copyBlogRich()`, `renderPresets()`/`applyPresetById()`/`saveCurrentAsPreset()`, `exportBoardJson()`/`exportBoardCsv()`/`importBoardFile()`, `fixDisclosure()`, `rp.presets` 저장/복원
+  - v0.3.0 신규 UI id: `categorySelect`, `photoGuide`, `styleSample`, `presetSelect`, `presetName`, `savePresetBtn`, `deletePresetBtn`, `boardMonthValue`, `boardExportJsonBtn`, `boardExportCsvBtn`, `boardImportBtn`, `boardImportFile`, `row-disclosure-position`, `row-clarity`, `row-keyword-density`, `disclosureFixWrap`, `standardDisclosureBtn`, `insertBlogBtn`
 - 새 모델을 추가하려면 `generator.js` 의 `MODELS` 객체에 `{ id, label }` 을 추가하세요.
+- 업종 프리셋을 추가하려면 `generator.js` 의 `CATEGORIES` 와 `PHOTO_SLOTS` 에 항목을 추가하세요.
 - 템플릿 문장·말투를 다듬으려면 `generator.js` 의 `POOL`, `LONG_FILLERS`, `EXTRA_POOL`, `KW_TPLS`, `TITLE_TPLS` 등을 수정하면 됩니다.
 - AI 제공자를 추가하려면 `callAi` 에 분기와 `callXxx` 함수를 추가하고 `manifest.json` 의 `host_permissions` 에 해당 API 도메인을 추가하세요.
 - 버전을 올릴 때는 `manifest.json`의 `version`, `generator.js`의 `VERSION`, `sidepanel.html`의 기본 버전 표기(`appVersion`), README·guide.html·docs/index.html 문구를 함께 맞추고 zip을 다시 만드세요.
 
-### v0.2.0 변경 요약
-- **마감 보드 통합**: `sidepanel.html/js/styles.css`에 마감 보드 탭·요약 바·필터·추가/수정 모달·`보드에 저장`·`원고 쓰기`·활성 캠페인 바·복사 후 `완료로 표시` 추가. 저장 키 `rp.campaigns`.
-- **상세 사용 설명서**: `guide.html` 신규, 사이드 패널 `📘 사용법` 탭 신규, `docs/index.html`(GitHub Pages용) 신규, README 전면 갱신(저장소 루트 경로 안내 수정 포함).
-- **버전·검증**: `manifest.json`·`generator.js` v0.2.0, JS/HTML/보드 UI/회귀/엔진 스트레스 테스트 통과, `review-pilot-v0.2.0.zip` 패키징 및 GitHub Release `v0.2.0` 배포.
+### v0.3.0 변경 요약
+- **스마트에디터 ONE 서식 복사·바로 넣기**: `blogBodyToRichHtml()` + `ClipboardItem`(`text/html`+`text/plain`) 복사, `rpInsertNaverBlog()` 페이지 주입으로 제목·본문 자동 입력(실패 시 서식 복사 안내), 업종별 사진 슬롯 4개 자동 삽입(끄기 가능, 글자수 계산에서 제외).
+- **공정위 스마트 검수기**: `analyzeDraft`에 표기 위치(제목/본문 앞 220자)·표현 명확성(모호 표현 목록)·키워드 밀도(15회/12%) 검사 추가, 체크리스트 새 행 3개 + **표준 문구로 보완** 버튼, AI 응답 표기 문구 앞부분 삽입.
+- **업종 프리셋·내 말투 학습·프리셋 저장**: `CATEGORIES` 5종(로컬 문장 힌트 + AI 구조 가이드), `styleSample` AI 프롬프트 반영, `rp.presets` 저장/적용/삭제(최대 20개).
+- **마감 보드 백업·통계**: `completedAt` 기반 **이번 달 제공 가치**, JSON/CSV 내보내기·가져오기(중복 건너뜀·잘못된 항목 정제).
+- **버전·검증**: `manifest.json`·`generator.js` v0.3.0, JS/HTML/보드/신규 기능/회귀/엔진 스트레스 테스트 통과, `review-pilot-v0.3.0.zip` 패키징 및 GitHub Release `v0.3.0` 배포.
 
 ---
 
-© 2026 ReviewPilot (리뷰파일럿) v0.2.0 · 개인 프로젝트 프로토타입 · https://github.com/WaraGe/ReviewPilot
+© 2026 ReviewPilot (리뷰파일럿) v0.3.0 · 개인 프로젝트 프로토타입 · https://github.com/WaraGe/ReviewPilot

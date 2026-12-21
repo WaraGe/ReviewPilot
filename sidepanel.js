@@ -1,5 +1,5 @@
 /*!
- * ReviewPilot (리뷰파일럿) — sidepanel.js  v0.2.0
+ * ReviewPilot (리뷰파일럿) — sidepanel.js  v0.3.0
  * 사이드 패널 UI: 마감 보드 ↔ 작성 → 생성 → 실시간 체크리스트 → 복사 → 히스토리/사용법/설정
  */
 (function () {
@@ -110,6 +110,7 @@
         keywords: String(c.keywords || '').trim().slice(0, 200),
         note: String(c.note || '').trim().slice(0, 1200),
         done: !!c.done,
+        completedAt: Number(c.completedAt) || 0,
         createdAt: Number(c.createdAt) || Date.now(),
         updatedAt: Number(c.updatedAt) || 0
       });
@@ -134,9 +135,11 @@
     usage: 'rp.usage',
     state: 'rp.state',
     history: 'rp.history',
-    campaigns: 'rp.campaigns'
+    campaigns: 'rp.campaigns',
+    presets: 'rp.presets'
   };
   var MAX_HISTORY = 10;
+  var MAX_PRESETS = 20;
   var CHANNELS = ['네이버 블로그', '인스타 · 스레드', '쇼츠 · 릴스'];
   var BOARD_FILTERS = ['all', 'todo', 'done'];
 
@@ -154,7 +157,10 @@
     channel: '네이버 블로그',
     targetLength: 1000,
     disclosure: 'sponsor',
-    tone: 'friendly'
+    tone: 'friendly',
+    category: 'general',
+    photoGuide: true,
+    styleSample: ''
   };
 
   var state = {
@@ -164,6 +170,7 @@
     output: null,
     history: [],
     campaigns: [],
+    presets: [],
     activeCampaignId: null,
     boardFilter: 'all',
     sourceContext: null,
@@ -231,7 +238,37 @@
     if (t === 800 || t === 1000 || t === 1500) d.targetLength = t;
     if (raw.disclosure === 'sponsor' || raw.disclosure === 'self' || raw.disclosure === 'none') d.disclosure = raw.disclosure;
     if (Gen.TONES && Gen.TONES[raw.tone]) d.tone = raw.tone;
+    if (Gen.CATEGORIES && Gen.CATEGORIES[raw.category]) d.category = raw.category;
+    if (raw.photoGuide === false || raw.photoGuide === 'off' || raw.photoGuide === 'false' || raw.photoGuide === 0 || raw.photoGuide === '0') d.photoGuide = false;
+    else if (raw.photoGuide === true || raw.photoGuide === 'on' || raw.photoGuide === 'true' || raw.photoGuide === 1 || raw.photoGuide === '1') d.photoGuide = true;
+    if (typeof raw.styleSample === 'string') d.styleSample = raw.styleSample.slice(0, 800);
     return d;
+  }
+
+  function sanitizePresets(raw) {
+    if (!Array.isArray(raw)) return [];
+    var out = [];
+    var seen = {};
+    for (var i = 0; i < raw.length && out.length < MAX_PRESETS; i++) {
+      var p = raw[i];
+      if (!p || typeof p !== 'object') continue;
+      var name = String(p.name || '').trim().slice(0, 30);
+      if (!name || seen[name]) continue;
+      seen[name] = 1;
+      var target = parseInt(p.targetLength, 10);
+      if (target !== 800 && target !== 1000 && target !== 1500) target = 1000;
+      out.push({
+        id: String(p.id || '') || ('p_' + Date.now().toString(36) + '_' + out.length),
+        name: name,
+        category: (Gen.CATEGORIES && Gen.CATEGORIES[p.category]) ? p.category : 'general',
+        tone: (Gen.TONES && Gen.TONES[p.tone]) ? p.tone : 'friendly',
+        targetLength: target,
+        disclosure: (p.disclosure === 'sponsor' || p.disclosure === 'self' || p.disclosure === 'none') ? p.disclosure : 'sponsor',
+        photoGuide: p.photoGuide !== false && p.photoGuide !== 'off',
+        styleSample: String(p.styleSample || '').slice(0, 800)
+      });
+    }
+    return out;
   }
 
   function sanitizeHistory(raw) {
@@ -259,6 +296,7 @@
   function saveSettings() { safeSet(makeObj(STORAGE.settings, state.settings)); }
   function saveUsage() { safeSet(makeObj(STORAGE.usage, currentUsage())); }
   function saveCampaigns() { safeSet(makeObj(STORAGE.campaigns, state.campaigns)); }
+  function savePresets() { safeSet(makeObj(STORAGE.presets, state.presets)); }
 
   var persistTimer = null;
   function schedulePersist() {
@@ -415,6 +453,43 @@
     }
   }
 
+  function renderCategoryOptions() {
+    var sel = $('categorySelect');
+    if (!sel) return;
+    var cats = Gen.CATEGORIES || {};
+    var cur = (Gen.CATEGORIES && Gen.CATEGORIES[state.inputs.category]) ? state.inputs.category : 'general';
+    sel.innerHTML = '';
+    Object.keys(cats).forEach(function (key) {
+      var opt = document.createElement('option');
+      opt.value = key;
+      opt.textContent = cats[key].label || key;
+      sel.appendChild(opt);
+    });
+    sel.value = cur;
+  }
+
+  function renderPresets() {
+    renderCategoryOptions();
+    var sel = $('presetSelect');
+    if (!sel) return;
+    var prevValue = sel.value;
+    sel.innerHTML = '';
+    var ph = document.createElement('option');
+    ph.value = '';
+    ph.textContent = state.presets.length ? ('— 저장한 프리셋 ' + state.presets.length + '개 —') : '— 저장한 프리셋 없음 —';
+    sel.appendChild(ph);
+    state.presets.forEach(function (p) {
+      var opt = document.createElement('option');
+      opt.value = p.id;
+      opt.textContent = p.name;
+      sel.appendChild(opt);
+    });
+    if (prevValue && state.presets.some(function (p) { return p.id === prevValue; })) sel.value = prevValue;
+    else sel.value = '';
+    var delBtn = $('deletePresetBtn');
+    if (delBtn) delBtn.disabled = !sel.value;
+  }
+
   function fillForm() {
     $('product').value = state.inputs.product || '';
     $('notes').value = state.inputs.notes || '';
@@ -423,6 +498,10 @@
     syncSegmented('targetLength', state.inputs.targetLength);
     syncSegmented('disclosure', state.inputs.disclosure);
     syncSegmented('tone', state.inputs.tone);
+    syncSegmented('photoGuide', state.inputs.photoGuide === false ? 'off' : 'on');
+    if ($('styleSample')) $('styleSample').value = state.inputs.styleSample || '';
+    renderCategoryOptions();
+    if ($('categorySelect')) $('categorySelect').value = state.inputs.category || 'general';
     renderKeywordPreview();
     clearProductError();
   }
@@ -435,7 +514,10 @@
       channel: state.inputs.channel || CHANNELS[0],
       targetLength: state.inputs.targetLength,
       disclosure: state.inputs.disclosure,
-      tone: state.inputs.tone
+      tone: state.inputs.tone,
+      category: state.inputs.category || 'general',
+      photoGuide: state.inputs.photoGuide !== false,
+      styleSample: ($('styleSample') ? $('styleSample').value : (state.inputs.styleSample || '')).slice(0, 800)
     };
   }
 
@@ -679,17 +761,30 @@
     return item;
   }
 
+  function monthKeyOf(ms) {
+    if (!ms) return '';
+    var d = new Date(ms);
+    if (isNaN(d.getTime())) return '';
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1);
+  }
+
   function renderBoard() {
     var all = sortedCampaigns();
     var pending = all.filter(function (c) { return !c.done; });
     var done = all.filter(function (c) { return c.done; });
     var totalValue = all.reduce(function (sum, c) { return sum + (Number(c.value) || 0); }, 0);
+    var thisMonth = monthKeyOf(Date.now());
+    var monthValue = done.reduce(function (sum, c) {
+      var mk = monthKeyOf(c.completedAt || c.updatedAt);
+      return sum + (mk === thisMonth ? (Number(c.value) || 0) : 0);
+    }, 0);
 
     var tabBadge = $('boardCount');
     if (tabBadge) tabBadge.textContent = String(pending.length);
     if ($('boardPendingCount')) $('boardPendingCount').textContent = String(pending.length);
     if ($('boardDoneCount')) $('boardDoneCount').textContent = done.length + '건';
     if ($('boardTotalValue')) $('boardTotalValue').textContent = formatWon(totalValue);
+    if ($('boardMonthValue')) $('boardMonthValue').textContent = formatWon(monthValue);
 
     var nearestEl = $('boardNearest');
     var subEl = $('boardNearestSub');
@@ -756,6 +851,7 @@
     var c = findCampaign(id);
     if (!c) return;
     c.done = (forceDone == null) ? !c.done : !!forceDone;
+    c.completedAt = c.done ? Date.now() : 0;
     c.updatedAt = Date.now();
     saveCampaigns();
     renderBoard();
@@ -838,6 +934,7 @@
       keywords: keywords.slice(0, 200),
       note: notes.slice(0, 1200),
       done: false,
+      completedAt: 0,
       createdAt: now,
       updatedAt: now
     };
@@ -920,6 +1017,7 @@
       keywords: $('cKeywords').value.trim().slice(0, 200),
       note: $('cNote').value.trim().slice(0, 1200),
       done: prev ? !!prev.done : false,
+      completedAt: prev ? (prev.completedAt || 0) : 0,
       createdAt: prev ? (prev.createdAt || now) : now,
       updatedAt: now
     };
@@ -977,7 +1075,7 @@
   }
 
   function maybePromptCampaignDone(kind) {
-    if (['blogBody', 'instagram', 'shorts', 'titles', 'hashtags', 'title', 'shortsHook'].indexOf(kind) === -1) return;
+    if (['blogBody', 'blogRich', 'instagram', 'shorts', 'titles', 'hashtags', 'title', 'shortsHook'].indexOf(kind) === -1) return;
     var c = state.activeCampaignId ? findCampaign(state.activeCampaignId) : null;
     if (!c || c.done) return;
     showNotice('📌 「' + shortText(c.title, 16) + '」 원고를 복사했어요. 붙여넣기를 마쳤으면 보드에서 완료로 표시해 주세요.', {
@@ -1172,6 +1270,68 @@
     $('hashtagCount').textContent = String(info.hashtagCount);
     setRowState('row-hashtags', 'hashtagsIco', info.hashtagsOk);
 
+    // 4-1) 표기 위치 (v0.3.0)
+    var posRow = $('row-disclosure-position');
+    if (posRow) {
+      if (!d.applicable || !d.found) {
+        posRow.classList.add('hidden');
+      } else {
+        posRow.classList.remove('hidden');
+        var posOk = !!d.positionOk;
+        posRow.className = 'check-row check-row-sub ' + (posOk ? 'ok' : 'warn');
+        if ($('disclosurePosIco')) $('disclosurePosIco').textContent = posOk ? '✅' : '⚠️';
+        if ($('disclosurePosDetail')) {
+          $('disclosurePosDetail').textContent = d.position === 'title' ? '제목에 포함' : (d.position === 'front' ? '본문 앞부분에 포함' : '제목·본문 앞부분에 없음');
+        }
+        if ($('disclosurePosNote')) $('disclosurePosNote').textContent = posOk ? '' : '협찬 표기는 제목이나 본문 첫 부분(약 220자 이내)에 있어야 해요.';
+      }
+    }
+
+    // 4-2) 표현 명확성 (v0.3.0)
+    var amb = info.ambiguity || { applicable: false, ok: true, phrases: [] };
+    var clarRow = $('row-clarity');
+    if (clarRow) {
+      if (!amb.applicable) {
+        clarRow.classList.add('hidden');
+      } else {
+        clarRow.classList.remove('hidden');
+        clarRow.className = 'check-row check-row-sub ' + (amb.ok ? 'ok' : 'warn');
+        if ($('clarityIco')) $('clarityIco').textContent = amb.ok ? '✅' : '⚠️';
+        if ($('clarityDetail')) $('clarityDetail').textContent = amb.ok ? '명확한 표기' : ('불명확한 표현 ' + amb.phrases.length + '개');
+        if ($('clarityNote')) {
+          $('clarityNote').textContent = amb.ok ? '' : ("'" + amb.phrases.join("', '") + "' 같은 모호한 표현 대신 \"제공받아 작성한 후기입니다\"처럼 명확하게 써 주세요.");
+        }
+      }
+    }
+
+    // 4-3) 키워드 밀도 (v0.3.0)
+    var st = info.stuffing || { applicable: false, ok: true, warnings: [] };
+    var denRow = $('row-keyword-density');
+    if (denRow) {
+      if (!st.applicable) {
+        denRow.classList.add('hidden');
+      } else {
+        denRow.classList.remove('hidden');
+        denRow.className = 'check-row check-row-sub ' + (st.ok ? 'ok' : 'warn');
+        if ($('densityIco')) $('densityIco').textContent = st.ok ? '✅' : '⚠️';
+        if ($('densityDetail')) $('densityDetail').textContent = '최대 ' + st.maxCount + '회 · ' + st.maxDensity + '%';
+        if ($('densityNote')) {
+          if (st.ok) $('densityNote').textContent = '';
+          else {
+            var w = (st.warnings && st.warnings[0]) || { keyword: st.worst, count: st.maxCount, density: st.maxDensity };
+            $('densityNote').textContent = "'" + w.keyword + "' " + w.count + '회(' + w.density + '%) — 반복이 많아 키워드 스터핑으로 보일 수 있어요. 다른 표현으로 바꿔 보세요.';
+          }
+        }
+      }
+    }
+
+    // 표준 문구 보완 버튼
+    var fixWrap = $('disclosureFixWrap');
+    if (fixWrap) {
+      var needFix = d.applicable && (!d.found || !d.positionOk || !amb.ok);
+      fixWrap.classList.toggle('hidden', !needFix);
+    }
+
     // 5) 요약
     var pill = $('checklistSummary');
     var need = info.totalCount - info.passedCount;
@@ -1182,6 +1342,42 @@
       pill.className = 'pill warn';
       pill.textContent = need + '개 보완 필요';
     }
+  }
+
+  function fixDisclosure() {
+    var out = state.output;
+    if (!out || !out.result) return;
+    var std = Gen.standardDisclosureText(out.inputs);
+    if (!std) { toast('표기 안 함 모드예요'); return; }
+    var r = out.result;
+    var body = Gen.replaceAmbiguousWording($('blogBody').value || r.blogBody || '');
+    if (body.indexOf(std) === -1) body = std + '\n\n' + body;
+    r.blogBody = body;
+    $('blogBody').value = body;
+    if (r.instagram) {
+      var ig = Gen.replaceAmbiguousWording($('instagram').value || r.instagram);
+      r.instagram = ig;
+      $('instagram').value = ig;
+    }
+    if (r.shorts) {
+      var st = Gen.replaceAmbiguousWording($('shortsText').value || r.shorts.text || '');
+      r.shorts.text = st;
+      $('shortsText').value = st;
+      if (r.shorts.hook) r.shorts.hook = Gen.replaceAmbiguousWording(r.shorts.hook);
+    }
+    if (Array.isArray(r.titles)) {
+      r.titles = r.titles.map(function (t) { return Gen.replaceAmbiguousWording(t); });
+      var list = $('titlesList');
+      if (list) {
+        var tEls = qsa('.title-text', list);
+        for (var i = 0; i < tEls.length; i++) {
+          if (r.titles[i] != null) tEls[i].textContent = r.titles[i];
+        }
+      }
+    }
+    updateChecklist();
+    schedulePersist();
+    toast('표준 표기 문구를 적용했어요');
   }
 
   /* ------------------------------------------------------------------
@@ -1405,6 +1601,231 @@
     maybePromptCampaignDone(kind);
   }
 
+  async function copyRichText(html, plain, btn, kind) {
+    if (!plain && !html) {
+      toast('복사할 내용이 없어요');
+      return;
+    }
+    var ok = false;
+    var usedRich = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem !== 'undefined' && typeof Blob !== 'undefined') {
+        var item = new ClipboardItem({
+          'text/html': new Blob([html], { type: 'text/html' }),
+          'text/plain': new Blob([plain], { type: 'text/plain' })
+        });
+        await navigator.clipboard.write([item]);
+        ok = true;
+        usedRich = true;
+      }
+    } catch (e) {
+      ok = false;
+    }
+    if (!ok) {
+      try {
+        var holder = document.createElement('div');
+        holder.setAttribute('contenteditable', 'true');
+        holder.innerHTML = html;
+        holder.style.position = 'fixed';
+        holder.style.left = '-9999px';
+        holder.style.top = '0';
+        document.body.appendChild(holder);
+        var range = document.createRange ? document.createRange() : null;
+        var sel = window.getSelection ? window.getSelection() : null;
+        if (range && sel) {
+          range.selectNodeContents(holder);
+          sel.removeAllRanges();
+          sel.addRange(range);
+          ok = !!(document.execCommand && document.execCommand('copy'));
+          usedRich = ok;
+        }
+        document.body.removeChild(holder);
+      } catch (e2) {
+        ok = false;
+      }
+    }
+    if (!ok) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(plain);
+          ok = true;
+        }
+      } catch (e3) {
+        ok = false;
+      }
+    }
+    if (!ok) ok = legacyCopy(plain);
+    if (!ok) {
+      toast('복사에 실패했어요. 텍스트를 직접 선택해서 복사해 주세요.');
+      return;
+    }
+    if (btn) flashCopied(btn);
+    toast(usedRich ? '스마트에디터용 서식으로 복사했어요 ✓' : '복사했어요 (서식은 지원되지 않아 텍스트로 복사)');
+    maybePromptCampaignDone(kind);
+  }
+
+  async function copyBlogRich(btn) {
+    var out = state.output;
+    if (!out || !out.result) { toast('복사할 내용이 없어요'); return; }
+    var body = $('blogBody').value || out.result.blogBody || '';
+    if (!body.trim()) { toast('복사할 내용이 없어요'); return; }
+    var html = Gen.blogBodyToRichHtml(body);
+    await copyRichText(html, body, btn, 'blogRich');
+  }
+
+  /* ------------------------------------------------------------------
+   * 네이버 블로그 스마트에디터 바로 넣기 (v0.3.0 · activeTab)
+   *   ※ rpInsertNaverBlog는 chrome.scripting.executeScript로 직렬화되어 페이지에 주입됩니다.
+   *     바깥 스코프의 어떤 변수/함수도 참조하면 안 됩니다.
+   * ------------------------------------------------------------------ */
+  function rpInsertNaverBlog(payload) {
+    payload = payload || {};
+    var title = String(payload.title || '');
+    var html = String(payload.html || '');
+    var docs = [document];
+    try {
+      var frames = document.querySelectorAll('iframe');
+      for (var fi = 0; fi < frames.length && fi < 12; fi++) {
+        try {
+          var fd = frames[fi].contentDocument;
+          if (fd && fd.body) {
+            var meta = String(frames[fi].id || '') + ' ' + String(frames[fi].name || '') + ' ' + String(frames[fi].src || '') + ' ' + String(fd.title || '');
+            if (/smart|editor|se-|mainFrame|postwrite|blog/i.test(meta) || fd.querySelector('[contenteditable="true"]') || fd.querySelector('.se-title-input, .se-title-text')) {
+              docs.push(fd);
+            }
+          }
+        } catch (e) { /* cross-origin iframe */ }
+      }
+    } catch (e2) { /* noop */ }
+
+    function findEl(d, sels) {
+      for (var i = 0; i < sels.length; i++) {
+        try {
+          var el = d.querySelector(sels[i]);
+          if (el) return el;
+        } catch (e) { /* noop */ }
+      }
+      return null;
+    }
+
+    var titleSels = ['.se-title-input', '.se-title-text', '[class*="se-title"] [contenteditable="true"]', '[class*="se-title"][contenteditable="true"]', 'input[placeholder*="제목"]', 'textarea[placeholder*="제목"]'];
+    var bodySels = ['.se-component-content[contenteditable="true"]', '.se-content [contenteditable="true"]', '.se-text-paragraph[contenteditable="true"]', '[class*="se-content"] [contenteditable="true"]', 'div[contenteditable="true"]'];
+    var titleEl = null;
+    var bodyEl = null;
+    for (var di = 0; di < docs.length; di++) {
+      if (!titleEl) titleEl = findEl(docs[di], titleSels);
+      if (!bodyEl) bodyEl = findEl(docs[di], bodySels);
+    }
+
+    var titleSet = false;
+    var bodyDone = false;
+    if (titleEl && title) {
+      try {
+        var tdoc = titleEl.ownerDocument || document;
+        if (titleEl.tagName === 'INPUT' || titleEl.tagName === 'TEXTAREA') {
+          titleEl.value = title;
+        } else {
+          if (titleEl.focus) titleEl.focus();
+          var tr = tdoc.createRange ? tdoc.createRange() : null;
+          var tsel = (tdoc.defaultView && tdoc.defaultView.getSelection) ? tdoc.defaultView.getSelection() : null;
+          if (tr && tsel) {
+            tr.selectNodeContents(titleEl);
+            tsel.removeAllRanges();
+            tsel.addRange(tr);
+          }
+          if (tdoc.execCommand) tdoc.execCommand('insertText', false, title);
+          if (!titleEl.textContent || titleEl.textContent.indexOf(title.slice(0, 6)) === -1) titleEl.textContent = title;
+        }
+        try { titleEl.dispatchEvent(new Event('input', { bubbles: true })); } catch (e3) { /* noop */ }
+        titleSet = true;
+      } catch (e4) {
+        titleSet = false;
+      }
+    }
+    if (bodyEl && html) {
+      try {
+        var bdoc = bodyEl.ownerDocument || document;
+        if (bodyEl.focus) bodyEl.focus();
+        var br = bdoc.createRange ? bdoc.createRange() : null;
+        var bsel = (bdoc.defaultView && bdoc.defaultView.getSelection) ? bdoc.defaultView.getSelection() : null;
+        if (br && bsel) {
+          br.selectNodeContents(bodyEl);
+          bsel.removeAllRanges();
+          bsel.addRange(br);
+        }
+        var execOk = false;
+        if (bdoc.execCommand) execOk = !!bdoc.execCommand('insertHTML', false, html);
+        if (!execOk && !String(bodyEl.textContent || '').trim()) {
+          bodyEl.innerHTML = html;
+          execOk = true;
+        }
+        try { bodyEl.dispatchEvent(new Event('input', { bubbles: true })); } catch (e5) { /* noop */ }
+        bodyDone = execOk;
+      } catch (e6) {
+        bodyDone = false;
+      }
+    }
+    return { ok: !!bodyDone, titleSet: titleSet, bodyInserted: bodyDone, host: location.hostname };
+  }
+
+  function naverBlockedMessage() {
+    return '네이버 블로그 글쓰기 화면(blog.naver.com)을 열어 두고 눌러 주세요. 지금 탭에서는 바로 넣을 수 없어요. 또는 [서식 복사] 후 스마트에디터에 Ctrl+V로 붙여넣어도 돼요.';
+  }
+
+  async function insertIntoNaverBlog() {
+    var out = state.output;
+    if (!out || !out.result) {
+      toast('먼저 원고를 생성해 주세요');
+      return;
+    }
+    var body = $('blogBody').value || out.result.blogBody || '';
+    if (!body.trim()) {
+      toast('블로그 본문이 비어 있어요');
+      return;
+    }
+    var title = (out.result.titles && out.result.titles[0]) || out.inputs.product || '';
+    var html = Gen.blogBodyToRichHtml(body);
+    var btn = $('insertBlogBtn');
+    if (btn && btn.disabled) return;
+    if (btn) btn.disabled = true;
+    try {
+      var tabs = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+      if (!tabs || !tabs.length) tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+      var tab = tabs && tabs[0];
+      if (!tab || typeof tab.id !== 'number') throw new Error('NO_TAB');
+      var url = String(tab.url || '');
+      if (url && !/blog\.naver\.com/i.test(url)) {
+        showNotice(naverBlockedMessage());
+        toast('네이버 블로그 글쓰기 탭에서 눌러 주세요');
+        return;
+      }
+      var results = await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        func: rpInsertNaverBlog,
+        args: [{ title: title, html: html }]
+      });
+      var res = results && results[0] ? results[0].result : null;
+      if (res && res.ok) {
+        hideNotice();
+        toast(res.titleSet ? '네이버 블로그에 제목·본문을 넣었어요 ✓' : '네이버 블로그 본문을 넣었어요 (제목은 직접 입력해 주세요)');
+        maybePromptCampaignDone('blogBody');
+      } else {
+        showNotice('블로그 에디터를 찾지 못했어요. [서식 복사]를 누른 뒤 스마트에디터에 Ctrl+V로 붙여넣어 주세요.');
+        toast('에디터를 찾지 못했어요 — 서식 복사 후 붙여넣기 해주세요');
+      }
+    } catch (err) {
+      var msg = String(err && err.message ? err.message : '');
+      if (/cannot be scripted|cannot access|permission|No tab/i.test(msg)) {
+        showNotice('이 페이지에는 입력할 수 없어요. 네이버 블로그 글쓰기 탭을 열고 다시 시도해 주세요.');
+      } else {
+        showNotice('바로 넣기에 실패했어요. [서식 복사] 후 스마트에디터에 Ctrl+V로 붙여넣어 주세요.');
+      }
+      toast('바로 넣기에 실패했어요');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
   /* ------------------------------------------------------------------
    * 히스토리
    * ------------------------------------------------------------------ */
@@ -1546,7 +1967,7 @@
 
   function resetAllData() {
     try {
-      var p = chrome.storage.local.remove([STORAGE.settings, STORAGE.usage, STORAGE.state, STORAGE.history, STORAGE.campaigns]);
+      var p = chrome.storage.local.remove([STORAGE.settings, STORAGE.usage, STORAGE.state, STORAGE.history, STORAGE.campaigns, STORAGE.presets]);
       if (p && typeof p.catch === 'function') p.catch(function () {});
     } catch (e) { /* noop */ }
     state.settings = clone(DEFAULT_SETTINGS);
@@ -1555,6 +1976,7 @@
     state.output = null;
     state.history = [];
     state.campaigns = [];
+    state.presets = [];
     state.activeCampaignId = null;
     state.boardFilter = 'all';
     state.sourceContext = null;
@@ -1563,6 +1985,7 @@
     syncBoardFilterPills();
     applyTheme();
     fillForm();
+    renderPresets();
     renderModeBar();
     renderResult();
     renderHistory();
@@ -1835,6 +2258,177 @@
   }
 
   /* ------------------------------------------------------------------
+   * 프리셋 (v0.3.0 — rp.presets)
+   * ------------------------------------------------------------------ */
+  function applyPresetById(id) {
+    for (var i = 0; i < state.presets.length; i++) {
+      var p = state.presets[i];
+      if (p && p.id === id) {
+        state.inputs.category = p.category;
+        state.inputs.tone = p.tone;
+        state.inputs.targetLength = p.targetLength;
+        state.inputs.disclosure = p.disclosure;
+        state.inputs.photoGuide = p.photoGuide !== false;
+        state.inputs.styleSample = p.styleSample || '';
+        fillForm();
+        persistNow();
+        toast('프리셋 「' + p.name + '」을 적용했어요');
+        return;
+      }
+    }
+  }
+
+  function saveCurrentAsPreset() {
+    var nameEl = $('presetName');
+    var name = nameEl ? nameEl.value.trim().slice(0, 30) : '';
+    if (!name) {
+      toast('프리셋 이름을 입력해 주세요');
+      if (nameEl) nameEl.focus();
+      return;
+    }
+    var style = ($('styleSample') ? $('styleSample').value : (state.inputs.styleSample || '')).slice(0, 800);
+    state.inputs.styleSample = style;
+    var preset = {
+      id: 'p_' + Date.now().toString(36) + '_' + Math.floor(Math.random() * 46656).toString(36),
+      name: name,
+      category: state.inputs.category || 'general',
+      tone: state.inputs.tone || 'friendly',
+      targetLength: state.inputs.targetLength || 1000,
+      disclosure: state.inputs.disclosure || 'sponsor',
+      photoGuide: state.inputs.photoGuide !== false,
+      styleSample: style
+    };
+    var replaced = false;
+    for (var i = 0; i < state.presets.length; i++) {
+      if (state.presets[i] && state.presets[i].name === name) {
+        preset.id = state.presets[i].id;
+        state.presets[i] = preset;
+        replaced = true;
+        break;
+      }
+    }
+    if (!replaced) {
+      if (state.presets.length >= MAX_PRESETS) state.presets.shift();
+      state.presets.push(preset);
+    }
+    savePresets();
+    renderPresets();
+    if ($('presetSelect')) $('presetSelect').value = preset.id;
+    if ($('deletePresetBtn')) $('deletePresetBtn').disabled = false;
+    if (nameEl) nameEl.value = '';
+    toast(replaced ? '프리셋을 업데이트했어요' : '프리셋 「' + name + '」을 저장했어요');
+  }
+
+  function deleteSelectedPreset() {
+    var sel = $('presetSelect');
+    var id = sel ? sel.value : '';
+    if (!id) {
+      toast('삭제할 프리셋을 선택해 주세요');
+      return;
+    }
+    var before = state.presets.length;
+    state.presets = state.presets.filter(function (p) { return p && p.id !== id; });
+    if (state.presets.length === before) return;
+    savePresets();
+    renderPresets();
+    toast('프리셋을 삭제했어요');
+  }
+
+  /* ------------------------------------------------------------------
+   * 마감 보드 백업 · 복원 (v0.3.0 — JSON / CSV)
+   * ------------------------------------------------------------------ */
+  function readFileText(file) {
+    if (!file) return Promise.resolve('');
+    if (typeof file.text === 'function') return file.text();
+    return new Promise(function (resolve, reject) {
+      try {
+        var fr = new FileReader();
+        fr.onload = function () { resolve(String(fr.result || '')); };
+        fr.onerror = function () { reject(new Error('파일을 읽지 못했어요.')); };
+        fr.readAsText(file);
+      } catch (e) { reject(e); }
+    });
+  }
+
+  function downloadFile(filename, content, mime) {
+    try {
+      var blob = new Blob([content], { type: mime });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () {
+        try { URL.revokeObjectURL(url); } catch (e) { /* noop */ }
+      }, 1500);
+      return true;
+    } catch (e) {
+      try {
+        var a2 = document.createElement('a');
+        a2.href = 'data:' + mime + ';charset=utf-8,' + encodeURIComponent(content);
+        a2.download = filename;
+        document.body.appendChild(a2);
+        a2.click();
+        document.body.removeChild(a2);
+        return true;
+      } catch (e2) {
+        return false;
+      }
+    }
+  }
+
+  function exportBoardJson() {
+    var payload = {
+      app: 'ReviewPilot',
+      version: APP_VERSION,
+      exportedAt: new Date().toISOString(),
+      campaignCount: state.campaigns.length,
+      campaigns: state.campaigns
+    };
+    var ok = downloadFile('review-pilot-campaigns-' + todayKey() + '.json', JSON.stringify(payload, null, 2), 'application/json');
+    toast(ok ? '마감 보드 JSON 백업을 내려받았어요 (' + state.campaigns.length + '건)' : '내보내기에 실패했어요');
+  }
+
+  function exportBoardCsv() {
+    var csv = Gen.campaignsToCsv(state.campaigns);
+    var ok = downloadFile('review-pilot-campaigns-' + todayKey() + '.csv', csv, 'text/csv');
+    toast(ok ? '마감 보드 CSV를 내려받았어요 (' + state.campaigns.length + '건)' : '내보내기에 실패했어요');
+  }
+
+  async function importBoardFile(file) {
+    if (!file) return;
+    try {
+      var text = await readFileText(file);
+      var parsed = Gen.parseCampaignBackup(text);
+      var incoming = sanitizeCampaigns(parsed);
+      if (!incoming.length) {
+        toast('가져올 캠페인이 없어요');
+        return;
+      }
+      var existingIds = {};
+      state.campaigns.forEach(function (c) { if (c && c.id) existingIds[c.id] = 1; });
+      var added = 0;
+      var skipped = 0;
+      var now = Date.now();
+      incoming.forEach(function (c, idx) {
+        if (c.id && existingIds[c.id]) { skipped++; return; }
+        if (!c.id) c.id = newCampaignId(now + idx);
+        existingIds[c.id] = 1;
+        state.campaigns.push(c);
+        added++;
+      });
+      saveCampaigns();
+      renderBoard();
+      renderActiveCampaign();
+      toast('캠페인 ' + added + '건을 가져왔어요' + (skipped ? ' (중복 ' + skipped + '건 건너뜀)' : ''));
+    } catch (err) {
+      toast('가져오기에 실패했어요: ' + (err && err.message ? String(err.message).slice(0, 60) : '파일 형식을 확인해 주세요'));
+    }
+  }
+
+  /* ------------------------------------------------------------------
    * 이벤트 바인딩
    * ------------------------------------------------------------------ */
   function bindEvents() {
@@ -1864,6 +2458,19 @@
     });
     qsa('.board-pill').forEach(function (p) {
       p.addEventListener('click', function () { setBoardFilter(p.getAttribute('data-filter')); });
+    });
+    $('boardExportJsonBtn').addEventListener('click', exportBoardJson);
+    $('boardExportCsvBtn').addEventListener('click', exportBoardCsv);
+    $('boardImportBtn').addEventListener('click', function () {
+      var f = $('boardImportFile');
+      if (f) f.click();
+    });
+    $('boardImportFile').addEventListener('change', function () {
+      var f = this.files && this.files[0];
+      var input = this;
+      if (f) {
+        Promise.resolve(importBoardFile(f)).then(function () { try { input.value = ''; } catch (e) { /* noop */ } });
+      }
     });
 
     // 보드 모달
@@ -1946,6 +2553,35 @@
       syncSegmented('tone', v);
       schedulePersist();
     });
+    bindSegmented('photoGuide', function (v) {
+      state.inputs.photoGuide = v !== 'off';
+      syncSegmented('photoGuide', state.inputs.photoGuide ? 'on' : 'off');
+      schedulePersist();
+    });
+    if ($('categorySelect')) {
+      $('categorySelect').addEventListener('change', function () {
+        if (!Gen.CATEGORIES || !Gen.CATEGORIES[this.value]) return;
+        state.inputs.category = this.value;
+        schedulePersist();
+      });
+    }
+    if ($('styleSample')) {
+      $('styleSample').addEventListener('input', function () {
+        state.inputs.styleSample = this.value.slice(0, 800);
+        schedulePersist();
+      });
+    }
+    if ($('presetSelect')) {
+      $('presetSelect').addEventListener('change', function () {
+        var delBtn = $('deletePresetBtn');
+        if (delBtn) delBtn.disabled = !this.value;
+        if (this.value) applyPresetById(this.value);
+      });
+    }
+    if ($('savePresetBtn')) $('savePresetBtn').addEventListener('click', saveCurrentAsPreset);
+    if ($('deletePresetBtn')) $('deletePresetBtn').addEventListener('click', deleteSelectedPreset);
+    if ($('standardDisclosureBtn')) $('standardDisclosureBtn').addEventListener('click', fixDisclosure);
+    if ($('insertBlogBtn')) $('insertBlogBtn').addEventListener('click', insertIntoNaverBlog);
     bindSegmented('modeSwitch', function (v) { setMode(v); });
     bindSegmented('settingMode', function (v) { setMode(v); });
     bindSegmented('settingProvider', function (v) {
@@ -1994,6 +2630,10 @@
       var btn = target && target.closest ? target.closest('[data-copy]') : null;
       if (!btn) return;
       var kind = btn.getAttribute('data-copy');
+      if (kind === 'blogRich') {
+        copyBlogRich(btn);
+        return;
+      }
       var idx = btn.getAttribute('data-title-index');
       copyText(getCopyText(kind, idx), btn, kind);
     });
@@ -2053,7 +2693,7 @@
   async function loadAll() {
     var data = {};
     try {
-      data = await safeGet([STORAGE.settings, STORAGE.usage, STORAGE.state, STORAGE.history, STORAGE.campaigns]);
+      data = await safeGet([STORAGE.settings, STORAGE.usage, STORAGE.state, STORAGE.history, STORAGE.campaigns, STORAGE.presets]);
     } catch (e) {
       data = {};
     }
@@ -2065,6 +2705,7 @@
       state.usage = { date: '', aiCount: 0 };
     }
     state.campaigns = sanitizeCampaigns(data[STORAGE.campaigns]);
+    state.presets = sanitizePresets(data[STORAGE.presets]);
     var saved = data[STORAGE.state];
     if (saved && typeof saved === 'object') {
       state.inputs = mergeInputs(saved.inputs);
@@ -2085,6 +2726,7 @@
     fillForm();
     bindEvents();
     syncBoardFilterPills();
+    renderPresets();
     renderModeBar();
     renderResult();
     renderHistory();

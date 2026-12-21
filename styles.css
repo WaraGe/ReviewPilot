@@ -981,7 +981,7 @@ a.btn:hover { text-decoration: none; }
   box-shadow: none;
   flex-shrink: 0;
 }
-.board-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+.board-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
 .board-stat { background: rgba(255, 255, 255, 0.14); border-radius: 10px; padding: 7px 8px; min-width: 0; }
 .board-stat-k { display: block; font-size: 10px; opacity: 0.8; }
 .board-stat-v {
@@ -996,7 +996,9 @@ a.btn:hover { text-decoration: none; }
 }
 
 /* 필터 pills */
-.board-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.board-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.board-tools { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.board-tools .btn { padding: 5px 7px; font-size: 10.5px; border-radius: 8px; }
 .board-pills { display: flex; gap: 5px; }
 .board-pill {
   padding: 5px 12px;
@@ -1295,3 +1297,13 @@ body.doc-body { min-width: 0; font-size: 15px; line-height: 1.75; }
   .doc-table { font-size: 12px; }
   .doc-table th, .doc-table td { padding: 6px 7px; }
 }
+
+/* ===== v0.3.0 추가 스타일 ===== */
+.preset-row { display: flex; gap: 6px; margin-top: 6px; align-items: center; }
+.preset-row input { flex: 1; min-width: 0; }
+.preset-row .btn { flex: 0 0 auto; white-space: nowrap; }
+.out-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.out-foot-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.out-foot-row .muted { flex: 1; min-width: 140px; }
+.check-fix { padding: 2px 0 8px; }
+.check-fix .btn { width: 100%; }
