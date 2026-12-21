@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "ReviewPilot 리뷰파일럿 — 체험단·블로그·쇼츠 원고 생성기",
+  "short_name": "ReviewPilot",
+  "version": "0.1.0",
+  "description": "네이버 블로그, 체험단, 인스타그램, 유튜브 쇼츠 원고를 필수 키워드와 글자수에 맞춰 몇 초 만에 완성하는 사이드패널 확장 프로그램입니다.",
+  "minimum_chrome_version": "114",
+  "permissions": [
+    "sidePanel",
+    "activeTab",
+    "storage",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://api.openai.com/*",
+    "https://generativelanguage.googleapis.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "action": {
+    "default_title": "ReviewPilot 열기 — 리뷰 원고 생성",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
