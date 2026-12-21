@@ -1,5 +1,5 @@
 /*!
- * ReviewPilot (리뷰파일럿) — generator.js  v0.3.0
+ * ReviewPilot (리뷰파일럿) — generator.js  v0.4.0
  * ------------------------------------------------------------------
  * 1) 무료 로컬 템플릿 엔진 (API 키 없이 즉시 동작)
  * 2) AI 고도화 모드 (OpenAI / Google Gemini 직접 호출 · 업종 프리셋 · 내 말투 샘플)
@@ -11,7 +11,7 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '0.3.0';
+  var VERSION = '0.4.0';
   var FREE_AI_DAILY_LIMIT = 3;
 
   /* ------------------------------------------------------------------
@@ -1667,6 +1667,234 @@
   }
 
   /* ------------------------------------------------------------------
+   * 체험단 가이드 스마트 파싱 · 서브 키워드 추천 (v0.4.0)
+   *   레뷰 · 강남맛집 · 디너의여왕 · 서울오빠 · 미블 캠페인 상세 페이지에서
+   *   마감일(리뷰/콘텐츠 등록 기간 끝)과 제공 가치(원)를 찾아내고,
+   *   검색 유입용 롱테일 서브 키워드 5개를 제안합니다.
+   * ------------------------------------------------------------------ */
+  var PLATFORMS = {
+    revu: { key: 'revu', label: '레뷰', hosts: ['revu.net'], dueHints: ['콘텐츠 등록 기간', '콘텐츠 등록일', '리뷰 기간'] },
+    gangnam: { key: 'gangnam', label: '강남맛집', hosts: ['gangnamfood.kr', 'gangnammatzip.net', 'gangnam-review.net'], dueHints: ['리뷰 기간', '리뷰 등록 기간', '콘텐츠 등록 기간'] },
+    dinnerqueen: { key: 'dinnerqueen', label: '디너의여왕', hosts: ['dinnerqueen.net'], dueHints: ['리뷰 기간'] },
+    seoulouba: { key: 'seoulouba', label: '서울오빠', hosts: ['seoulouba.co.kr', 'seouloppa.co.kr'], dueHints: ['리뷰등록 기간'] },
+    mrblog: { key: 'mrblog', label: '미블', hosts: ['mrblog.net'], dueHints: ['리뷰기간', '콘텐츠 등록기간'] },
+    naverblog: { key: 'naverblog', label: '네이버 블로그', hosts: ['blog.naver.com', 'm.blog.naver.com'], dueHints: [] },
+    generic: { key: 'generic', label: '', hosts: [], dueHints: [] }
+  };
+
+  function hostFromUrl(url) {
+    var s = String(url == null ? '' : url).trim().toLowerCase();
+    if (!s) return '';
+    s = s.replace(/^[a-z]+:\/\//, '');
+    var cut = s.search(/[\/?#]/);
+    if (cut !== -1) s = s.slice(0, cut);
+    s = s.split(':')[0].replace(/^www\./, '');
+    return s;
+  }
+
+  function detectPlatform(url, host) {
+    var h = String(host || hostFromUrl(url) || '').toLowerCase().replace(/^www\./, '');
+    if (!h) return 'generic';
+    var keys = Object.keys(PLATFORMS);
+    for (var i = 0; i < keys.length; i++) {
+      var p = PLATFORMS[keys[i]];
+      for (var j = 0; j < p.hosts.length; j++) {
+        var ph = p.hosts[j];
+        if (h === ph || h.slice(-(ph.length + 1)) === '.' + ph) return p.key;
+      }
+    }
+    return 'generic';
+  }
+
+  function platformLabel(key) {
+    return (PLATFORMS[key] && PLATFORMS[key].label) || '';
+  }
+
+  var DATE_TOKEN_SRC = '(20\\d{2})\\s*[.\\-\\/]\\s*(\\d{1,2})\\s*[.\\-\\/]\\s*(\\d{1,2})|(\\d{2})\\s*[.\\-\\/]\\s*(\\d{1,2})\\s*[.\\-\\/]\\s*(\\d{1,2})|(\\d{1,2})\\s*월\\s*(\\d{1,2})\\s*일|(\\d{1,2})\\s*[.\\-\\/]\\s*(\\d{1,2})';
+
+  function pad2n(n) { return n < 10 ? '0' + n : String(n); }
+
+  function isoFromYMD(y, mo, da) {
+    if (!y || mo < 1 || mo > 12 || da < 1 || da > 31) return '';
+    var d = new Date(y, mo - 1, da);
+    if (isNaN(d.getTime()) || d.getFullYear() !== y || d.getMonth() !== mo - 1 || d.getDate() !== da) return '';
+    return y + '-' + pad2n(mo) + '-' + pad2n(da);
+  }
+
+  function todayDate(todayStr) {
+    var m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(todayStr || ''));
+    if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    var n = new Date();
+    return new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  }
+
+  function dateTokens(text) {
+    var out = [];
+    var re = new RegExp(DATE_TOKEN_SRC, 'g');
+    var m;
+    var guard = 0;
+    while ((m = re.exec(text)) !== null && guard < 400) {
+      guard++;
+      var y = null;
+      var mo = 0;
+      var da = 0;
+      if (m[1]) { y = parseInt(m[1], 10); mo = parseInt(m[2], 10); da = parseInt(m[3], 10); }
+      else if (m[4]) { y = 2000 + parseInt(m[4], 10); mo = parseInt(m[5], 10); da = parseInt(m[6], 10); }
+      else if (m[7]) { mo = parseInt(m[7], 10); da = parseInt(m[8], 10); }
+      else if (m[9]) { mo = parseInt(m[9], 10); da = parseInt(m[10], 10); }
+      else continue;
+      if (mo < 1 || mo > 12 || da < 1 || da > 31) continue;
+      out.push({ index: m.index, end: m.index + m[0].length, year: y, month: mo, day: da });
+    }
+    return out;
+  }
+
+  function resolveTokenDate(tok, today, minDate) {
+    var baseYear = today.getFullYear();
+    if (tok.year != null) return isoFromYMD(tok.year, tok.month, tok.day);
+    var y = baseYear;
+    var cand = new Date(y, tok.month - 1, tok.day);
+    var minD = minDate || new Date(today.getTime() - 120 * 86400000);
+    if (cand.getTime() < minD.getTime()) y = baseYear + 1;
+    return isoFromYMD(y, tok.month, tok.day);
+  }
+
+  function isRangeGap(gap) {
+    var g = String(gap || '').replace(/\s+/g, '');
+    return /^(?:~|∼|〜|-|–|—|부터|to)$/i.test(g);
+  }
+
+  function pickDueFromWindow(win, today) {
+    var toks = dateTokens(win);
+    if (!toks.length) return '';
+    // 1) 날짜 범위(시작 ~ 끝)가 있으면 마지막 범위의 '끝'을 마감일로
+    var lastRangeStart = null;
+    var lastRangeEnd = null;
+    for (var i = 0; i < toks.length - 1; i++) {
+      var gap = win.slice(toks[i].end, toks[i + 1].index);
+      if (gap.length <= 8 && isRangeGap(gap)) {
+        lastRangeStart = toks[i];
+        lastRangeEnd = toks[i + 1];
+      }
+    }
+    if (lastRangeEnd) {
+      var sISO = resolveTokenDate(lastRangeStart, today, null);
+      var minD = null;
+      if (sISO) minD = new Date(Number(sISO.slice(0, 4)), Number(sISO.slice(5, 7)) - 1, Number(sISO.slice(8, 10)));
+      return resolveTokenDate(lastRangeEnd, today, minD);
+    }
+    // 2) 단일 날짜면 창의 마지막 날짜
+    return resolveTokenDate(toks[toks.length - 1], today, null);
+  }
+
+  function extractDueDate(rawText, todayStr) {
+    var text = String(rawText == null ? '' : rawText).replace(/\u00a0/g, ' ').replace(/\r/g, '');
+    if (!text) return '';
+    var today = todayDate(todayStr);
+    var m;
+    // 1순위: 리뷰/후기/콘텐츠 등록(작성·제출) 기간 · 마감일 · 기한
+    var labelSrc = '(?:리뷰|후기|콘텐츠|게시물|포스팅)\\s*(?:등록|작성|제출|업로드|게시)?\\s*(?:기간|마감일?|마감|기한|데드라인|등록일|제출일|일정)|(?:등록|제출|업로드)\\s*(?:기간|마감일?|마감|기한|데드라인|등록일|제출일)';
+    var labelRe = new RegExp(labelSrc, 'g');
+    var guard = 0;
+    while ((m = labelRe.exec(text)) !== null && guard < 60) {
+      guard++;
+      var start = m.index + m[0].length;
+      var win = text.slice(start, start + 260);
+      // 창 안에 다음 '신청/모집/접수 기간'이 시작되면 그 앞까지만 본다
+      var cut = win.search(/(?:신청|모집|접수)\s*(?:기간|마감)/);
+      if (cut > 0) win = win.slice(0, cut);
+      var res = pickDueFromWindow(win, today);
+      if (res) return res;
+    }
+    // 2순위: 명시적 마감 라벨 (마감일 · 제출 마감 · 등록 마감 …)
+    var labelRe2 = /(?:최종\s*)?(?:제출|등록|작성|리뷰|후기|콘텐츠|게시물)\s*마감(?:일|일자)?|마감일(?:자)?|데드라인/g;
+    guard = 0;
+    while ((m = labelRe2.exec(text)) !== null && guard < 60) {
+      guard++;
+      var start2 = m.index + m[0].length;
+      var win2 = text.slice(start2, start2 + 160);
+      var res2 = pickDueFromWindow(win2, today);
+      if (res2) return res2;
+    }
+    // 3순위: "12월 22일까지 제출", "26.12.22 마감" 같은 문장 (신청/모집 마감은 제외)
+    var toks = dateTokens(text);
+    for (var i = 0; i < toks.length; i++) {
+      var after = text.slice(toks[i].end, toks[i].end + 24);
+      var before = text.slice(Math.max(0, toks[i].index - 16), toks[i].index);
+      if (/(?:신청|모집|접수)\s*$/.test(before)) continue;
+      if (/(?:까지\s*(?:리뷰|후기|콘텐츠|제출|등록|작성|게시)|(?:리뷰|후기|콘텐츠|제출|등록|작성)\s*마감)/.test(after)) {
+        return resolveTokenDate(toks[i], today, null);
+      }
+      if (/^\s*마감/.test(after)) return resolveTokenDate(toks[i], today, null);
+    }
+    return '';
+  }
+
+  function extractOfferValue(rawText) {
+    var s = String(rawText == null ? '' : rawText).replace(/\u00a0/g, ' ');
+    if (!s) return 0;
+    var best = 0;
+    function consider(v) {
+      v = Math.round(Number(v) || 0);
+      if (v >= 1000 && v <= 5000000 && v > best) best = v;
+    }
+    var m;
+    var re1 = /(\d+(?:\.\d+)?)\s*만\s*원/g;
+    while ((m = re1.exec(s)) !== null) consider(parseFloat(m[1]) * 10000);
+    var re2 = /(\d{1,3})\.(\d{3})\s*원/g;
+    while ((m = re2.exec(s)) !== null) consider(parseInt(m[1], 10) * 1000 + parseInt(m[2], 10));
+    var re3 = /(\d{1,3}(?:,\d{3})+|\d{3,})\s*원/g;
+    while ((m = re3.exec(s)) !== null) consider(parseInt(m[1].replace(/,/g, ''), 10));
+    return best;
+  }
+
+  var SUB_KEYWORD_SUFFIXES = {
+    general: ['주차', '후기', '메뉴 추천', '솔직후기', '재방문', '추천', '방문후기', '가격', '영업시간', '예약'],
+    food: ['주차', '후기', '메뉴 추천', '솔직후기', '재방문', '웨이팅', '분위기', '가격', '예약', '방문후기'],
+    beauty: ['후기', '솔직후기', '가격', '효과', '재방문', '주차', '추천', '사용법', '방문후기', '예약'],
+    stay: ['후기', '솔직후기', '조식', '주차', '가격', '재방문', '예약', '추천', '방문후기', '위치'],
+    local: ['주차', '후기', '메뉴 추천', '솔직후기', '재방문', '영업시간', '가격', '추천', '예약', '방문후기']
+  };
+
+  function deriveSubKeywordBase(product) {
+    var s = String(product == null ? '' : product).replace(/\s+/g, ' ').trim();
+    s = s.replace(/^(?:\[[^\]]{1,14}\]\s*)+/, '');
+    s = s.replace(/["'“”‘’]/g, '');
+    s = s.replace(/\s*(?:체험단|캠페인|리뷰단|서포터즈)\s*$/i, '');
+    s = s.replace(/\s+\d+\s*차\s*$/i, '');
+    s = s.trim();
+    if (s.length > 16) s = s.slice(0, 16).trim();
+    return s;
+  }
+
+  function recommendSubKeywords(product, keywordsRaw, category) {
+    var kws = parseKeywords(keywordsRaw);
+    var base = kws.length ? String(kws[0]) : deriveSubKeywordBase(product);
+    base = String(base || '').replace(/\s+/g, ' ').trim();
+    if (!base) return [];
+    if (base.length > 16) base = base.slice(0, 16).trim();
+    var cat = CATEGORIES[category] ? category : 'general';
+    var suffixes = SUB_KEYWORD_SUFFIXES[cat] || SUB_KEYWORD_SUFFIXES.general;
+    var seen = {};
+    var baseKey = stripSpaces(base).toLowerCase();
+    seen[baseKey] = 1;
+    for (var i = 0; i < kws.length; i++) seen[stripSpaces(kws[i]).toLowerCase()] = 1;
+    var out = [];
+    for (var j = 0; j < suffixes.length && out.length < 5; j++) {
+      var suf = suffixes[j];
+      var sufKey = stripSpaces(suf).toLowerCase();
+      if (baseKey.slice(-sufKey.length) === sufKey) continue;
+      var cand = base + ' ' + suf;
+      if (cand.length > 32) continue;
+      var key = stripSpaces(cand).toLowerCase();
+      if (seen[key]) continue;
+      seen[key] = 1;
+      out.push(cand);
+    }
+    return out;
+  }
+
+  /* ------------------------------------------------------------------
    * 가이드라인 체크리스트 분석
    * ------------------------------------------------------------------ */
   function analyzeDraft(draft, rawInputs) {
@@ -1838,10 +2066,19 @@
     parseCsv: parseCsv,
     csvToCampaigns: csvToCampaigns,
     parseCampaignBackup: parseCampaignBackup,
+    // v0.4.0 — 스마트 가이드 파싱 · 서브 키워드 추천
+    hostFromUrl: hostFromUrl,
+    detectPlatform: detectPlatform,
+    platformLabel: platformLabel,
+    extractDueDate: extractDueDate,
+    extractOfferValue: extractOfferValue,
+    recommendSubKeywords: recommendSubKeywords,
     // constants
     CATEGORIES: CATEGORIES,
     PHOTO_SLOTS: PHOTO_SLOTS,
     AMBIGUOUS_DISCLOSURE: AMBIGUOUS_DISCLOSURE,
+    PLATFORMS: PLATFORMS,
+    SUB_KEYWORD_SUFFIXES: SUB_KEYWORD_SUFFIXES,
     // engine
     generateLocal: generateLocal,
     buildAiMessages: buildAiMessages,

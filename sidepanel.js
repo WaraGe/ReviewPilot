@@ -1,5 +1,5 @@
 /*!
- * ReviewPilot (리뷰파일럿) — sidepanel.js  v0.3.0
+ * ReviewPilot (리뷰파일럿) — sidepanel.js  v0.4.0
  * 사이드 패널 UI: 마감 보드 ↔ 작성 → 생성 → 실시간 체크리스트 → 복사 → 히스토리/사용법/설정
  */
 (function () {
@@ -138,10 +138,14 @@
     campaigns: 'rp.campaigns',
     presets: 'rp.presets'
   };
-  var MAX_HISTORY = 10;
+  var MAX_HISTORY = 30;
   var MAX_PRESETS = 20;
   var CHANNELS = ['네이버 블로그', '인스타 · 스레드', '쇼츠 · 릴스'];
   var BOARD_FILTERS = ['all', 'todo', 'done'];
+  var historyQuery = '';
+  var historyPinnedOnly = false;
+  var subKeywordList = [];
+  var guideMeta = { due: '', value: 0 };
 
   var DEFAULT_SETTINGS = {
     mode: 'local',
@@ -273,13 +277,52 @@
 
   function sanitizeHistory(raw) {
     if (!Array.isArray(raw)) return [];
-    var out = [];
-    for (var i = 0; i < raw.length && out.length < MAX_HISTORY; i++) {
+    var valid = [];
+    var seen = {};
+    for (var i = 0; i < raw.length; i++) {
       var e = raw[i];
       if (!e || typeof e !== 'object' || !e.result || !e.result.blogBody) continue;
-      out.push(e);
+      if (!e.id || seen[e.id]) e.id = 'd_' + Date.now().toString(36) + '_' + i;
+      seen[e.id] = 1;
+      e.pinned = !!e.pinned;
+      valid.push(e);
     }
-    return out;
+    if (valid.length <= MAX_HISTORY) return valid;
+    // 30개가 넘으면 ★ 고정 항목을 먼저 보존하고, 남은 자리를 최신 항목으로 채운다
+    var pinnedIds = {};
+    var pinnedCount = 0;
+    for (var p = 0; p < valid.length; p++) {
+      if (valid[p].pinned && pinnedCount < MAX_HISTORY) {
+        pinnedIds[valid[p].id] = 1;
+        pinnedCount++;
+      }
+    }
+    var slots = Math.max(0, MAX_HISTORY - pinnedCount);
+    var keptUnpinned = 0;
+    for (var j = 0; j < valid.length && keptUnpinned < slots; j++) {
+      if (valid[j].pinned) continue;
+      pinnedIds[valid[j].id] = 1;
+      keptUnpinned++;
+    }
+    return valid.filter(function (entry) { return !!pinnedIds[entry.id]; });
+  }
+
+  function trimHistory(list) {
+    list = (list || []).filter(function (e) { return e && typeof e === 'object'; });
+    if (list.length <= MAX_HISTORY) return list;
+    var pinned = list.filter(function (e) { return !!e.pinned; }).slice(0, MAX_HISTORY);
+    var pinnedIds = {};
+    pinned.forEach(function (e) { pinnedIds[e.id] = 1; });
+    var slots = Math.max(0, MAX_HISTORY - pinned.length);
+    var unpinnedKept = 0;
+    var keepIds = {};
+    pinned.forEach(function (e) { keepIds[e.id] = 1; });
+    for (var i = 0; i < list.length && unpinnedKept < slots; i++) {
+      if (list[i].pinned) continue;
+      keepIds[list[i].id] = 1;
+      unpinnedKept++;
+    }
+    return list.filter(function (e) { return !!keepIds[e.id]; });
   }
 
   function persistNow() {
@@ -453,6 +496,81 @@
     }
   }
 
+  /* ------------------------------------------------------------------
+   * 연관 서브 키워드 추천 (v0.4.0)
+   * ------------------------------------------------------------------ */
+  function kwKey(s) {
+    return String(s == null ? '' : s).replace(/\s+/g, '').toLowerCase();
+  }
+
+  function renderSubKeywordChips() {
+    var wrap = $('subKeywordChips');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    var current = Gen.parseKeywords($('keywords') ? $('keywords').value : '').map(kwKey);
+    subKeywordList.forEach(function (kw) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      var added = current.indexOf(kwKey(kw)) !== -1;
+      btn.className = 'subkw-chip' + (added ? ' added' : '');
+      btn.setAttribute('data-subkw', kw);
+      btn.setAttribute('aria-label', kw + (added ? ' — 이미 필수 키워드에 추가됨' : ' — 필수 키워드에 추가'));
+      btn.title = added ? '이미 필수 키워드에 추가됨' : '눌러서 필수 키워드에 추가';
+      btn.disabled = added;
+      btn.textContent = (added ? '✓ ' : '+ ') + kw;
+      wrap.appendChild(btn);
+    });
+    var help = $('subKeywordHelp');
+    if (help) {
+      if (!subKeywordList.length) {
+        help.textContent = '업체/상품명이나 필수 키워드를 입력한 뒤 버튼을 누르면 검색 유입용 롱테일 키워드 5개를 만들어요. 칩을 누르면 필수 키워드에 바로 추가됩니다.';
+      } else {
+        help.textContent = '칩을 누르면 필수 키워드에 추가돼요. 다시 누르지 않아도 돼요 ✓';
+      }
+    }
+  }
+
+  function generateSubKeywords() {
+    var product = $('product') ? $('product').value : '';
+    var keywords = $('keywords') ? $('keywords').value : '';
+    var category = state.inputs.category || 'general';
+    var list = Gen.recommendSubKeywords ? Gen.recommendSubKeywords(product, keywords, category) : [];
+    subKeywordList = list || [];
+    renderSubKeywordChips();
+    if (!subKeywordList.length) {
+      toast('업체/상품명이나 필수 키워드를 먼저 입력해 주세요');
+      return;
+    }
+    toast('연관 서브 키워드 ' + subKeywordList.length + '개를 추천했어요 — 칩을 눌러 추가하세요');
+  }
+
+  function addSubKeyword(kw) {
+    kw = String(kw || '').replace(/\s+/g, ' ').trim();
+    if (!kw) return;
+    var input = $('keywords');
+    if (!input) return;
+    var kws = Gen.parseKeywords(input.value);
+    for (var i = 0; i < kws.length; i++) {
+      if (kwKey(kws[i]) === kwKey(kw)) {
+        toast('이미 필수 키워드에 있어요');
+        renderSubKeywordChips();
+        return;
+      }
+    }
+    if (kws.length >= 10) {
+      toast('필수 키워드는 최대 10개까지 넣을 수 있어요');
+      return;
+    }
+    kws.push(kw);
+    input.value = kws.join(', ');
+    state.inputs.keywords = input.value;
+    renderKeywordPreview();
+    renderSubKeywordChips();
+    flashEl(input);
+    schedulePersist();
+    toast('「' + kw + '」를 필수 키워드에 추가했어요');
+  }
+
   function renderCategoryOptions() {
     var sel = $('categorySelect');
     if (!sel) return;
@@ -503,6 +621,8 @@
     renderCategoryOptions();
     if ($('categorySelect')) $('categorySelect').value = state.inputs.category || 'general';
     renderKeywordPreview();
+    subKeywordList = [];
+    renderSubKeywordChips();
     clearProductError();
   }
 
@@ -910,27 +1030,34 @@
     var channel = CHANNELS.indexOf(state.inputs.channel) !== -1 ? state.inputs.channel : CHANNELS[0];
     var platform = platformFromSource();
     var existing = state.activeCampaignId ? findCampaign(state.activeCampaignId) : null;
+    var dueGuess = (guideMeta && isValidISODate(guideMeta.due)) ? guideMeta.due : '';
+    var valueGuess = Math.max(0, Math.round(Number(guideMeta && guideMeta.value) || 0));
     if (existing && !existing.done) {
       existing.title = product.slice(0, 80);
       existing.keywords = keywords.slice(0, 200);
       existing.note = notes.slice(0, 1200);
       existing.channel = channel;
       if (platform && !existing.platform) existing.platform = platform;
+      if (dueGuess && !existing.due) existing.due = dueGuess;
+      if (valueGuess && !existing.value) existing.value = valueGuess;
       existing.updatedAt = Date.now();
       saveCampaigns();
       renderBoard();
       renderActiveCampaign();
-      toast('「' + shortText(existing.title, 18) + '」 보드 정보를 업데이트했어요');
+      var updExtra = [];
+      if (dueGuess && existing.due === dueGuess) updExtra.push('마감일 ' + dueGuess);
+      if (valueGuess && existing.value === valueGuess) updExtra.push('제공 가치 ' + formatWon(valueGuess));
+      toast('「' + shortText(existing.title, 18) + '」 보드 정보를 업데이트했어요' + (updExtra.length ? ' (' + updExtra.join(', ') + ')' : ''));
       return;
     }
     var now = Date.now();
     var c = {
       id: newCampaignId(now),
       title: product.slice(0, 80),
-      due: '',
+      due: dueGuess,
       channel: channel,
       platform: platform,
-      value: 0,
+      value: valueGuess,
       keywords: keywords.slice(0, 200),
       note: notes.slice(0, 1200),
       done: false,
@@ -944,7 +1071,12 @@
     persistNow();
     renderBoard();
     renderActiveCampaign();
-    toast('마감 보드에 저장했어요 — 마감일·제공 가치는 보드 탭에서 입력하세요');
+    var newExtra = [];
+    if (dueGuess) newExtra.push('마감일 ' + dueGuess);
+    if (valueGuess) newExtra.push('제공 가치 ' + formatWon(valueGuess));
+    toast(newExtra.length
+      ? '마감 보드에 저장했어요 — ' + newExtra.join(' · ') + ' 자동 입력'
+      : '마감 보드에 저장했어요 — 마감일·제공 가치는 보드 탭에서 입력하세요');
   }
 
   function resetBoardDeleteArm() {
@@ -1405,7 +1537,7 @@
       sourceContext: result && result.meta && result.meta.mode === 'ai' && sourceCtx ? clone(sourceCtx) : null
     };
     state.output = entry;
-    state.history = [entry].concat(state.history.filter(function (h) { return h && h.id !== entry.id; })).slice(0, MAX_HISTORY);
+    state.history = trimHistory([entry].concat(state.history.filter(function (h) { return h && h.id !== entry.id; })));
     persistNow();
     saveHistory();
     renderResult();
@@ -1674,31 +1806,77 @@
   }
 
   /* ------------------------------------------------------------------
-   * 네이버 블로그 스마트에디터 바로 넣기 (v0.3.0 · activeTab)
+   * 네이버 블로그 스마트에디터 바로 넣기 (v0.4.0 · activeTab)
    *   ※ rpInsertNaverBlog는 chrome.scripting.executeScript로 직렬화되어 페이지에 주입됩니다.
    *     바깥 스코프의 어떤 변수/함수도 참조하면 안 됩니다.
+   *   스마트에디터 ONE 구조 (2025~2026 기준)
+   *     - 글쓰기 화면: blog.naver.com/{blogId}?Redirect=Write → iframe#mainFrame(PostWriteForm.naver)
+   *     - 제목: div.se-component.se-documentTitle 안의 .se-title-text / .se-title-input (contenteditable)
+   *     - 본문: .se-main-container 안의 .se-component-content / .se-text-paragraph (contenteditable)
+   *             또는 포커스 시 활성화되는 숨은 contenteditable iframe body
    * ------------------------------------------------------------------ */
   function rpInsertNaverBlog(payload) {
     payload = payload || {};
     var title = String(payload.title || '');
     var html = String(payload.html || '');
-    var docs = [document];
-    try {
-      var frames = document.querySelectorAll('iframe');
-      for (var fi = 0; fi < frames.length && fi < 12; fi++) {
+    var plain = String(payload.plain || '');
+
+    function textOf(el) {
+      try { return String(el && el.textContent ? el.textContent : '').replace(/\s+/g, ''); } catch (e) { return ''; }
+    }
+    function htmlOf(el) {
+      try { return String(el && el.innerHTML != null ? el.innerHTML : ''); } catch (e) { return ''; }
+    }
+    function isHiddenEl(el) {
+      try {
+        if (!el) return true;
+        var w = el.ownerDocument && el.ownerDocument.defaultView;
+        var st = w && w.getComputedStyle ? w.getComputedStyle(el) : null;
+        if (st && (st.display === 'none' || st.visibility === 'hidden')) return true;
+        return false;
+      } catch (e) { return false; }
+    }
+    function closestTitle(el) {
+      try {
+        if (!el || !el.closest) return false;
+        return !!el.closest('.se-documentTitle, [class*="se-title"], [data-a11y-title="제목"]');
+      } catch (e) { return false; }
+    }
+
+    // 1) 같은 출처 iframe(중첩 포함)까지 문서 수집
+    var docs = [];
+    var seenDocs = [];
+    function addDoc(d, depth) {
+      if (!d || depth > 3) return;
+      for (var i = 0; i < seenDocs.length; i++) if (seenDocs[i] === d) return;
+      seenDocs.push(d);
+      docs.push(d);
+      var frames;
+      try { frames = d.querySelectorAll('iframe'); } catch (e) { frames = []; }
+      for (var fi = 0; fi < frames.length && fi < 10; fi++) {
         try {
           var fd = frames[fi].contentDocument;
-          if (fd && fd.body) {
-            var meta = String(frames[fi].id || '') + ' ' + String(frames[fi].name || '') + ' ' + String(frames[fi].src || '') + ' ' + String(fd.title || '');
-            if (/smart|editor|se-|mainFrame|postwrite|blog/i.test(meta) || fd.querySelector('[contenteditable="true"]') || fd.querySelector('.se-title-input, .se-title-text')) {
-              docs.push(fd);
-            }
-          }
-        } catch (e) { /* cross-origin iframe */ }
+          if (!fd || !fd.body) continue;
+          var meta = String(frames[fi].id || '') + ' ' + String(frames[fi].name || '') + ' ' + String(frames[fi].src || '') + ' ' + String(fd.title || '') + ' ' + String((fd.location && fd.location.href) || '');
+          var hasSe = false;
+          try { hasSe = !!(fd.querySelector('[contenteditable="true"]') || fd.querySelector('.se-title-text, .se-title-input, .se-main-container, .se-component-content')); } catch (e1) { hasSe = false; }
+          if (/smart|editor|se-|mainFrame|postwrite|blog|write/i.test(meta) || hasSe) addDoc(fd, depth + 1);
+        } catch (e2) { /* cross-origin iframe */ }
       }
-    } catch (e2) { /* noop */ }
+    }
+    addDoc(document, 0);
+    // 숨은 contenteditable 편집 프레임(body.isContentEditable)도 후보에 포함
+    try {
+      var topFrames = document.querySelectorAll('iframe');
+      for (var af = 0; af < topFrames.length && af < 12; af++) {
+        try {
+          var afd = topFrames[af].contentDocument;
+          if (afd && afd.body && (afd.body.isContentEditable || afd.designMode === 'on')) addDoc(afd, 1);
+        } catch (e3) { /* noop */ }
+      }
+    } catch (e4) { /* noop */ }
 
-    function findEl(d, sels) {
+    function queryFirst(d, sels) {
       for (var i = 0; i < sels.length; i++) {
         try {
           var el = d.querySelector(sels[i]);
@@ -1707,65 +1885,222 @@
       }
       return null;
     }
+    function queryEditables(d) {
+      var out = [];
+      try {
+        var list = d.querySelectorAll('[contenteditable="true"]');
+        for (var i = 0; i < list.length; i++) out.push(list[i]);
+      } catch (e) { /* noop */ }
+      return out;
+    }
 
-    var titleSels = ['.se-title-input', '.se-title-text', '[class*="se-title"] [contenteditable="true"]', '[class*="se-title"][contenteditable="true"]', 'input[placeholder*="제목"]', 'textarea[placeholder*="제목"]'];
-    var bodySels = ['.se-component-content[contenteditable="true"]', '.se-content [contenteditable="true"]', '.se-text-paragraph[contenteditable="true"]', '[class*="se-content"] [contenteditable="true"]', 'div[contenteditable="true"]'];
+    var titleSels = [
+      'div.se-documentTitle .se-title-text',
+      '.se-component.se-documentTitle .se-title-text',
+      '.se-title-text',
+      '.se-title-input',
+      '.se-documentTitle [contenteditable="true"]',
+      '[class*="se-title"] [contenteditable="true"]',
+      '[class*="se-title"][contenteditable="true"]',
+      '[data-a11y-title="제목"] [contenteditable="true"]',
+      '[data-a11y-title="제목"]',
+      'input[placeholder*="제목"]',
+      'textarea[placeholder*="제목"]'
+    ];
+    var bodySels = [
+      '.se-main-container .se-component-content[contenteditable="true"]',
+      '.se-component-content[contenteditable="true"]',
+      '.se-content [contenteditable="true"]',
+      '.se-text-paragraph[contenteditable="true"]',
+      '[class*="se-content"] [contenteditable="true"]',
+      'div.se-editable[contenteditable="true"]',
+      'div.se2_inputarea[contenteditable="true"]'
+    ];
+
     var titleEl = null;
     var bodyEl = null;
+
+    // 1) SE 전용 셀렉터(엄격) 1차 탐색 — 오탐을 줄이기 위해 제목/본문 구조를 먼저 확인
     for (var di = 0; di < docs.length; di++) {
-      if (!titleEl) titleEl = findEl(docs[di], titleSels);
-      if (!bodyEl) bodyEl = findEl(docs[di], bodySels);
+      var d = docs[di];
+      if (!titleEl) {
+        var te = queryFirst(d, titleSels);
+        if (te) {
+          // span.se-title-text 처럼 실제 편집 노드가 아니면 가까운 contenteditable 호스트로 이동
+          try {
+            if (te.tagName !== 'INPUT' && te.tagName !== 'TEXTAREA' && te.getAttribute && te.getAttribute('contenteditable') !== 'true' && te.closest) {
+              var host = te.closest('[contenteditable="true"]');
+              if (host) te = host;
+            }
+          } catch (e5) { /* noop */ }
+          titleEl = te;
+        }
+      }
+      if (!bodyEl) {
+        var be = queryFirst(d, bodySels);
+        if (be && closestTitle(be)) be = null;
+        if (be) bodyEl = be;
+      }
+      if (titleEl && bodyEl) break;
+    }
+
+    // 1-2) SE 셀렉터로 못 찾았으면 일반 contenteditable 후보(role="textbox" 등)까지 넓혀 재탐색
+    if (!bodyEl) {
+      var looseBodySels = ['div[role="textbox"][contenteditable="true"]', '[class*="se"] [contenteditable="true"]'];
+      for (var di2 = 0; di2 < docs.length && !bodyEl; di2++) {
+        var d2 = docs[di2];
+        if (!titleEl) {
+          var te2 = queryFirst(d2, titleSels);
+          if (te2) titleEl = te2;
+        }
+        var be2 = queryFirst(d2, looseBodySels);
+        if (be2 && (closestTitle(be2) || be2 === titleEl || isHiddenEl(be2))) be2 = null;
+        if (!be2) {
+          // contenteditable 후보 중 제목이 아니고 가장 큰(화면 높이 + 글자 수) 영역을 본문으로
+          var cands = queryEditables(d2);
+          var best = null;
+          var bestScore = -1;
+          for (var ci = 0; ci < cands.length; ci++) {
+            var c = cands[ci];
+            if (c === titleEl || closestTitle(c) || isHiddenEl(c)) continue;
+            var score = 0;
+            try { score = (c.offsetHeight || 0) * 1000 + textOf(c).length; } catch (e6) { score = 0; }
+            if (c === d2.body && (d2.body.isContentEditable || d2.designMode === 'on')) score += 1;
+            if (score > bestScore) { bestScore = score; best = c; }
+          }
+          be2 = best || (d2.body && (d2.body.isContentEditable || d2.designMode === 'on') ? d2.body : null);
+        }
+        if (be2) bodyEl = be2;
+      }
+    }
+
+    // 2) 본문 편집 영역이 아직 안 보이면 에디터 본문을 한 번 클릭해 편집 모드를 깨운 뒤 재탐색
+    if (!bodyEl) {
+      for (var retry = 0; retry < docs.length && !bodyEl; retry++) {
+        var dd = docs[retry];
+        var wake = queryFirst(dd, ['.se-content', '.se-main-container', '.se-component.se-text', '.se-text-paragraph']);
+        if (!wake) continue;
+        try {
+          var wwin = (wake.ownerDocument && wake.ownerDocument.defaultView) || (typeof window !== 'undefined' ? window : null);
+          var ME = (wwin && wwin.MouseEvent) || (typeof MouseEvent !== 'undefined' ? MouseEvent : null);
+          if (ME && wake.dispatchEvent) {
+            wake.dispatchEvent(new ME('mousedown', { bubbles: true, cancelable: true, view: wwin }));
+            wake.dispatchEvent(new ME('mouseup', { bubbles: true, cancelable: true, view: wwin }));
+            wake.dispatchEvent(new ME('click', { bubbles: true, cancelable: true, view: wwin }));
+          }
+        } catch (e7) { /* noop */ }
+        var cands2 = queryEditables(dd);
+        for (var cj = 0; cj < cands2.length; cj++) {
+          if (cands2[cj] !== titleEl && !closestTitle(cands2[cj]) && !isHiddenEl(cands2[cj])) { bodyEl = cands2[cj]; break; }
+        }
+        if (!bodyEl && dd.body && (dd.body.isContentEditable || dd.designMode === 'on')) bodyEl = dd.body;
+      }
+    }
+
+    function fireInput(el) {
+      try {
+        var w = (el.ownerDocument && el.ownerDocument.defaultView) || (typeof window !== 'undefined' ? window : null);
+        var Ev = (w && w.Event) || (typeof Event !== 'undefined' ? Event : null);
+        if (!Ev || !el.dispatchEvent) return;
+        el.dispatchEvent(new Ev('input', { bubbles: true }));
+        if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') el.dispatchEvent(new Ev('change', { bubbles: true }));
+      } catch (e) { /* noop */ }
     }
 
     var titleSet = false;
-    var bodyDone = false;
+    var titleMethod = 'none';
     if (titleEl && title) {
       try {
         var tdoc = titleEl.ownerDocument || document;
+        var twin = tdoc.defaultView || (typeof window !== 'undefined' ? window : null);
         if (titleEl.tagName === 'INPUT' || titleEl.tagName === 'TEXTAREA') {
           titleEl.value = title;
+          titleSet = true;
+          titleMethod = 'value';
         } else {
           if (titleEl.focus) titleEl.focus();
           var tr = tdoc.createRange ? tdoc.createRange() : null;
-          var tsel = (tdoc.defaultView && tdoc.defaultView.getSelection) ? tdoc.defaultView.getSelection() : null;
+          var tsel = (twin && twin.getSelection) ? twin.getSelection() : null;
           if (tr && tsel) {
-            tr.selectNodeContents(titleEl);
-            tsel.removeAllRanges();
-            tsel.addRange(tr);
+            try { tr.selectNodeContents(titleEl); tsel.removeAllRanges(); tsel.addRange(tr); } catch (e8) { /* noop */ }
           }
-          if (tdoc.execCommand) tdoc.execCommand('insertText', false, title);
-          if (!titleEl.textContent || titleEl.textContent.indexOf(title.slice(0, 6)) === -1) titleEl.textContent = title;
+          if (tdoc.execCommand) {
+            try { tdoc.execCommand('delete', false, null); } catch (e9) { /* noop */ }
+            try {
+              if (tdoc.execCommand('insertText', false, title)) { titleSet = true; titleMethod = 'insertText'; }
+            } catch (e10) { /* noop */ }
+          }
+          var tWant = title.replace(/\s+/g, '');
+          var tGot = textOf(titleEl);
+          if (!titleSet || (tWant && tGot.indexOf(tWant.slice(0, Math.min(8, tWant.length))) === -1)) {
+            titleEl.textContent = title;
+            titleSet = true;
+            titleMethod = 'textContent';
+          }
+          fireInput(titleEl);
         }
-        try { titleEl.dispatchEvent(new Event('input', { bubbles: true })); } catch (e3) { /* noop */ }
-        titleSet = true;
-      } catch (e4) {
+      } catch (e11) {
         titleSet = false;
       }
     }
-    if (bodyEl && html) {
+
+    var bodyDone = false;
+    var bodyMethod = 'none';
+    if (bodyEl && (html || plain)) {
       try {
         var bdoc = bodyEl.ownerDocument || document;
+        var bwin = bdoc.defaultView || (typeof window !== 'undefined' ? window : null);
+        var isCE = (bodyEl.getAttribute && bodyEl.getAttribute('contenteditable') === 'true') || bodyEl.isContentEditable || bodyEl.tagName === 'BODY';
         if (bodyEl.focus) bodyEl.focus();
-        var br = bdoc.createRange ? bdoc.createRange() : null;
-        var bsel = (bdoc.defaultView && bdoc.defaultView.getSelection) ? bdoc.defaultView.getSelection() : null;
-        if (br && bsel) {
-          br.selectNodeContents(bodyEl);
-          bsel.removeAllRanges();
-          bsel.addRange(br);
+        if (isCE) {
+          var br = bdoc.createRange ? bdoc.createRange() : null;
+          var bsel = (bwin && bwin.getSelection) ? bwin.getSelection() : null;
+          if (br && bsel) {
+            try { br.selectNodeContents(bodyEl); bsel.removeAllRanges(); bsel.addRange(br); } catch (e12) { /* noop */ }
+          }
         }
+        var beforeText = textOf(bodyEl);
+        var beforeHtml = htmlOf(bodyEl);
         var execOk = false;
-        if (bdoc.execCommand) execOk = !!bdoc.execCommand('insertHTML', false, html);
-        if (!execOk && !String(bodyEl.textContent || '').trim()) {
-          bodyEl.innerHTML = html;
-          execOk = true;
+        if (bdoc.execCommand && html) {
+          try { execOk = !!bdoc.execCommand('insertHTML', false, html); } catch (e13) { execOk = false; }
         }
-        try { bodyEl.dispatchEvent(new Event('input', { bubbles: true })); } catch (e5) { /* noop */ }
-        bodyDone = execOk;
-      } catch (e6) {
+        var afterText = textOf(bodyEl);
+        var afterHtml = htmlOf(bodyEl);
+        var changed = (afterHtml !== beforeHtml) || (afterText.length > beforeText.length) || (afterText.length > 0 && beforeText.length === 0);
+        if (execOk && changed) {
+          bodyDone = true;
+          bodyMethod = 'insertHTML';
+        }
+        if (!bodyDone && html) {
+          // execCommand가 막힌 환경(최신 크롬·에디터): DOM에 직접 삽입
+          try { bodyEl.innerHTML = html; } catch (e14) { /* noop */ }
+          bodyDone = (textOf(bodyEl).length > 0) || (htmlOf(bodyEl).length > 0);
+          if (bodyDone) bodyMethod = 'innerHTML';
+        }
+        if (!bodyDone && plain) {
+          try { bodyEl.textContent = plain; } catch (e15) { /* noop */ }
+          bodyDone = textOf(bodyEl).length > 0;
+          if (bodyDone) bodyMethod = 'textContent';
+        }
+        fireInput(bodyEl);
+      } catch (e16) {
         bodyDone = false;
       }
     }
-    return { ok: !!bodyDone, titleSet: titleSet, bodyInserted: bodyDone, host: location.hostname };
+
+    return {
+      ok: !!(titleSet || bodyDone),
+      titleSet: titleSet,
+      titleMethod: titleMethod,
+      titleFound: !!titleEl,
+      editorFound: !!bodyEl,
+      bodyInserted: bodyDone,
+      method: bodyMethod,
+      plainLen: textOf(bodyEl).length,
+      docCount: docs.length,
+      host: (typeof location !== 'undefined' && location && location.hostname) ? location.hostname : ''
+    };
   }
 
   function naverBlockedMessage() {
@@ -1802,15 +2137,37 @@
       var results = await chrome.scripting.executeScript({
         target: { tabId: tab.id },
         func: rpInsertNaverBlog,
-        args: [{ title: title, html: html }]
+        args: [{ title: title, html: html, plain: body }]
       });
       var res = results && results[0] ? results[0].result : null;
       if (res && res.ok) {
         hideNotice();
-        toast(res.titleSet ? '네이버 블로그에 제목·본문을 넣었어요 ✓' : '네이버 블로그 본문을 넣었어요 (제목은 직접 입력해 주세요)');
-        maybePromptCampaignDone('blogBody');
+        var plainFallback = res.method === 'innerHTML' || res.method === 'textContent';
+        if (res.bodyInserted && res.titleSet) {
+          toast(plainFallback
+            ? '제목·본문을 넣었어요 — 서식이 일부 다를 수 있어요'
+            : '네이버 블로그에 제목·본문을 넣었어요 ✓');
+          maybePromptCampaignDone('blogBody');
+          if (plainFallback) {
+            showNotice('스마트에디터 구조를 인식하지 못해 본문을 단순 서식으로 넣었어요. 미리보기에서 모양을 확인하고, 다르면 [서식 복사]를 누른 뒤 본문에 Ctrl+V로 다시 붙여넣어 주세요.');
+          }
+        } else if (res.bodyInserted) {
+          toast(plainFallback
+            ? '본문을 넣었어요 — 제목은 직접 입력해 주세요'
+            : '네이버 블로그 본문을 넣었어요 (제목은 직접 입력해 주세요)');
+          maybePromptCampaignDone('blogBody');
+          if (plainFallback || !res.titleFound) {
+            showNotice('본문은 넣었어요. 제목 칸을 찾지 못했으니 제목은 직접 입력해 주세요. 서식이 다르면 [서식 복사] 후 Ctrl+V로 다시 붙여넣으세요.');
+          }
+        } else if (res.titleSet) {
+          showNotice('제목은 넣었지만 본문 영역을 찾지 못했어요. [서식 복사]를 누른 뒤 스마트에디터 본문을 클릭하고 Ctrl+V로 붙여넣어 주세요.');
+          toast('제목만 넣었어요 — 본문은 서식 복사 후 붙여넣어 주세요');
+        } else {
+          showNotice('블로그 에디터를 찾지 못했어요. 글쓰기 화면이 완전히 열린 뒤 다시 시도하거나, [서식 복사]를 누른 뒤 스마트에디터 본문을 클릭하고 Ctrl+V로 붙여넣어 주세요.');
+          toast('에디터를 찾지 못했어요 — 서식 복사 후 붙여넣기 해주세요');
+        }
       } else {
-        showNotice('블로그 에디터를 찾지 못했어요. [서식 복사]를 누른 뒤 스마트에디터에 Ctrl+V로 붙여넣어 주세요.');
+        showNotice('블로그 에디터를 찾지 못했어요. [서식 복사]를 누른 뒤 스마트에디터 본문을 클릭하고 Ctrl+V로 붙여넣어 주세요.');
         toast('에디터를 찾지 못했어요 — 서식 복사 후 붙여넣기 해주세요');
       }
     } catch (err) {
@@ -1836,20 +2193,48 @@
     return s;
   }
 
+  function historyMatches(entry, query) {
+    if (!query) return true;
+    var needle = String(query).replace(/\s+/g, '').toLowerCase();
+    if (!needle) return true;
+    var parts = [];
+    var r = entry.result || {};
+    var inp = entry.inputs || {};
+    parts.push(inp.product || '', inp.keywords || '', inp.channel || '', inp.notes || '');
+    if (Array.isArray(r.titles)) parts.push(r.titles.join(' '));
+    if (Array.isArray(r.hashtags)) parts.push(r.hashtags.join(' '));
+    if (r.blogBody) parts.push(String(r.blogBody).slice(0, 2000));
+    return parts.join(' ').replace(/\s+/g, '').toLowerCase().indexOf(needle) !== -1;
+  }
+
   function renderHistory() {
-    $('historyCount').textContent = String(state.history.length);
+    var total = state.history.length;
+    var countEl = $('historyCount');
+    if (countEl) countEl.textContent = String(total);
     var list = $('historyList');
+    if (!list) return;
     list.innerHTML = '';
-    if (!state.history.length) {
-      $('historyEmpty').classList.remove('hidden');
+    var emptyEl = $('historyEmpty');
+    var noMatchEl = $('historyNoMatch');
+    if (!total) {
+      if (emptyEl) emptyEl.classList.remove('hidden');
+      if (noMatchEl) noMatchEl.classList.add('hidden');
       return;
     }
-    $('historyEmpty').classList.add('hidden');
-    state.history.forEach(function (entry) {
+    if (emptyEl) emptyEl.classList.add('hidden');
+    var shown = state.history.filter(function (entry) {
+      if (!entry || !entry.result) return false;
+      if (historyPinnedOnly && !entry.pinned) return false;
+      return historyMatches(entry, historyQuery);
+    });
+    // ★ 고정 항목을 먼저, 나머지는 최신순 그대로
+    var ordered = shown.filter(function (h) { return !!h.pinned; }).concat(shown.filter(function (h) { return !h.pinned; }));
+    if (noMatchEl) noMatchEl.classList.toggle('hidden', ordered.length > 0);
+    ordered.forEach(function (entry) {
       if (!entry || !entry.result) return;
       var info = Gen.analyzeDraft(entry.result, entry.inputs || {});
       var item = document.createElement('div');
-      item.className = 'history-item';
+      item.className = 'history-item' + (entry.pinned ? ' pinned' : '');
       item.setAttribute('data-id', entry.id || '');
 
       var top = document.createElement('div');
@@ -1858,6 +2243,16 @@
       h.className = 'history-title';
       h.textContent = (entry.result.titles && entry.result.titles[0]) || (entry.inputs && entry.inputs.product) || '제목 없음';
       top.appendChild(h);
+      var pinBtn = document.createElement('button');
+      pinBtn.type = 'button';
+      pinBtn.className = 'icon-btn history-pin' + (entry.pinned ? ' pinned' : '');
+      pinBtn.textContent = entry.pinned ? '★' : '☆';
+      pinBtn.title = entry.pinned ? '고정 해제' : '맨 위에 고정 (30개가 넘어도 유지)';
+      pinBtn.setAttribute('aria-label', pinBtn.title);
+      pinBtn.setAttribute('aria-pressed', entry.pinned ? 'true' : 'false');
+      pinBtn.setAttribute('data-history-action', 'pin');
+      pinBtn.setAttribute('data-id', entry.id || '');
+      top.appendChild(pinBtn);
       item.appendChild(top);
 
       var meta = document.createElement('div');
@@ -1867,6 +2262,12 @@
       chip.className = 'chip ' + (isAi ? 'chip-ai' : 'chip-accent');
       chip.textContent = isAi ? '✨ AI' : '로컬';
       meta.appendChild(chip);
+      if (entry.pinned) {
+        var pinChip = document.createElement('span');
+        pinChip.className = 'chip chip-pin';
+        pinChip.textContent = '★ 고정';
+        meta.appendChild(pinChip);
+      }
       var t = document.createElement('span');
       t.textContent = formatDateTime(entry.createdAt);
       meta.appendChild(t);
@@ -1935,6 +2336,17 @@
     toast('히스토리에서 삭제했어요');
   }
 
+  function toggleHistoryPin(id) {
+    var entry = findHistory(id);
+    if (!entry) return;
+    entry.pinned = !entry.pinned;
+    entry.pinnedAt = entry.pinned ? Date.now() : 0;
+    state.history = trimHistory(state.history);
+    saveHistory();
+    renderHistory();
+    toast(entry.pinned ? '히스토리에 고정했어요 ★ (30개가 넘어도 유지돼요)' : '히스토리 고정을 해제했어요');
+  }
+
   function handleHistoryClick(e) {
     var target = e.target;
     var btn = target && target.closest ? target.closest('[data-history-action]') : null;
@@ -1943,6 +2355,7 @@
     var action = btn.getAttribute('data-history-action');
     if (action === 'load') loadHistory(id);
     else if (action === 'delete') deleteHistory(id);
+    else if (action === 'pin') toggleHistoryPin(id);
   }
 
   // 두 번 누르기 확인 버튼 (실수로 삭제/초기화하지 않도록)
@@ -1981,6 +2394,12 @@
     state.boardFilter = 'all';
     state.sourceContext = null;
     state.seed = 1;
+    historyQuery = '';
+    historyPinnedOnly = false;
+    subKeywordList = [];
+    guideMeta = { due: '', value: 0 };
+    if ($('historySearch')) $('historySearch').value = '';
+    if ($('historyPinnedOnly')) $('historyPinnedOnly').checked = false;
     closeBoardModal();
     syncBoardFilterPills();
     applyTheme();
@@ -1992,7 +2411,8 @@
     renderBoard();
     renderSettings();
     renderUsage();
-    $('guideSource').classList.add('hidden');
+    var gs = $('guideSource');
+    if (gs) { gs.innerHTML = ''; gs.classList.add('hidden'); }
     hideNotice();
     setGenerating(false);
     switchTab('write');
@@ -2000,9 +2420,11 @@
   }
 
   /* ------------------------------------------------------------------
-   * 현재 페이지 가이드 가져오기
+   * 현재 페이지 가이드 가져오기 (v0.4.0 — 체험단 플랫폼별 스마트 파싱)
    *   ※ 아래 함수는 chrome.scripting.executeScript로 직렬화되어 페이지에 주입됩니다.
    *     바깥 스코프의 어떤 변수/함수도 참조하면 안 됩니다. (완전히 독립적으로 작성)
+   *   대상: 레뷰(revu.net) · 강남맛집 · 디너의여왕(dinnerqueen.net) ·
+   *         서울오빠(seoulouba.co.kr) · 미블(mrblog.net) 캠페인 상세 페이지
    * ------------------------------------------------------------------ */
   function rpGrabPageInfo() {
     function metaContent(selector) {
@@ -2014,20 +2436,31 @@
     function norm(s) {
       return String(s == null ? '' : s).replace(/[ \t\u00a0]+/g, ' ').trim();
     }
+    function platformForHost(h) {
+      h = String(h || '').toLowerCase();
+      if (/(^|\.)revu\.net$/.test(h)) return '레뷰';
+      if (/(^|\.)(gangnamfood\.kr|gangnammatzip\.net|gangnam-review\.net)$/.test(h)) return '강남맛집';
+      if (/(^|\.)dinnerqueen\.net$/.test(h)) return '디너의여왕';
+      if (/(^|\.)(seoulouba\.co\.kr|seouloppa\.co\.kr)$/.test(h)) return '서울오빠';
+      if (/(^|\.)mrblog\.net$/.test(h)) return '미블';
+      if (/(^|\.)blog\.naver\.com$/.test(h)) return '네이버 블로그';
+      return '';
+    }
 
     var sel = '';
     try { sel = window.getSelection ? String(window.getSelection()) : ''; } catch (e) { sel = ''; }
     sel = norm(sel).slice(0, 4000);
 
     var title = norm(document.title || '');
-    var host = location.hostname.replace(/^www\./, '');
+    var host = String(location.hostname || '').replace(/^www\./, '');
     var site = norm(metaContent('meta[property="og:site_name"]')) || host;
     var description = norm(metaContent('meta[name="description"]') || metaContent('meta[property="og:description"]'));
-    var url = location.href;
+    var url = String(location.href || '');
+    var platformLabel = platformForHost(host) || platformForHost(site.replace(/\s+/g, ''));
 
     var root = null;
     try {
-      root = document.querySelector('main, article, [role="main"], #content, .content, .campaign-detail, .detail-content, .post-content, .se-main-container');
+      root = document.querySelector('main, article, [role="main"], #content, .content, .campaign-detail, .detail-content, .campaign-info, .post-content, .se-main-container');
     } catch (e) { root = null; }
     if (!root) root = document.body;
     var raw = '';
@@ -2037,16 +2470,35 @@
     var lines = raw.split(/\n+/);
     var clean = [];
     var seen = {};
-    for (var i = 0; i < lines.length && clean.length < 240; i++) {
+    for (var i = 0; i < lines.length && clean.length < 300; i++) {
       var line = norm(lines[i]);
       if (!line) continue;
       if (seen[line] && line.length < 30) continue;
       seen[line] = 1;
       clean.push(line);
     }
+
+    // 플랫폼별 구조화 영역(키워드·해시태그·제공내역·미션 박스)에서 텍스트 보강
+    var extraBoxes = ['[class*="keyword"]', '[class*="hash"]', '[class*="tag-list"]', '[class*="mission"]', '[class*="provide"]', '[class*="offer"]', '[class*="benefit"]', '[class*="review-info"]', '[class*="campaign-info"]', '[class*="guide"]'];
+    var extraParts = [];
+    for (var eb = 0; eb < extraBoxes.length && extraParts.length < 14; eb++) {
+      try {
+        var boxList = document.querySelectorAll(extraBoxes[eb]);
+        for (var bi = 0; bi < boxList.length && bi < 4 && extraParts.length < 14; bi++) {
+          var bt = norm(typeof boxList[bi].innerText === 'string' ? boxList[bi].innerText : String(boxList[bi].textContent || ''));
+          if (bt.length < 2 || bt.length > 600) continue;
+          if (extraParts.indexOf(bt) !== -1) continue;
+          extraParts.push(bt);
+          if (!seen[bt] || bt.length >= 30) {
+            seen[bt] = 1;
+            clean.push(bt);
+          }
+        }
+      } catch (eBox) { /* noop */ }
+    }
     var fullText = clean.join('\n');
 
-    // 제목에서 사이트명 꼬리 제거 (예: "캠페인명 | 레뷰", "글제목 : 네이버 블로그")
+    // 제목에서 사이트명 꼬리·머리표 제거 (예: "[서울 구로] 향미촌 | 디너의여왕", "캠페인명 | 레뷰")
     var cleanTitle = title;
     var parts = title.split(/\s+[-|–—:]\s+/);
     if (parts.length > 1) {
@@ -2056,72 +2508,141 @@
       }
       cleanTitle = best;
     }
-    cleanTitle = cleanTitle.replace(/^\[[^\]]{1,12}\]\s*/, '').trim();
+    cleanTitle = cleanTitle.replace(/^(?:\[[^\]]{1,14}\]\s*)+/, '').trim();
+    cleanTitle = cleanTitle.replace(/\s*(?:캠페인|체험단)\s*$/i, '').replace(/\s+\d+\s*차\s*$/i, '').trim();
 
     var sourceText = (sel ? sel + '\n' : '') + fullText;
-    if (sourceText.length > 9000) sourceText = sourceText.slice(0, 9000);
+    if (sourceText.length > 12000) sourceText = sourceText.slice(0, 12000);
 
     function findLabel(labels) {
       for (var li = 0; li < labels.length; li++) {
-        var re = new RegExp(labels[li] + '\\s*[:：]?\\s*([^\\n]{2,240})');
+        var re = new RegExp('(?:' + labels[li] + ')\\s*(?:[:：|]|\\n)\\s*([^\\n]{1,240})');
         var mm = sourceText.match(re);
         if (mm && mm[1]) {
-          var v = norm(mm[1]);
-          if (v.length >= 2) return v.slice(0, 200);
+          var v = norm(mm[1]).replace(/^[:：|\s]+/, '');
+          if (v.length >= 2 && !/^(?:제공|참여|방문|미션|안내)$/.test(v)) return v.slice(0, 220);
+        }
+        // "제공내역 2만원 식사권" 처럼 콜론 없이 같은 줄에 이어지는 경우
+        var re2 = new RegExp('(?:' + labels[li] + ')[ \\t]+([^\\n]{2,240})');
+        var mm2 = sourceText.match(re2);
+        if (mm2 && mm2[1]) {
+          var v2 = norm(mm2[1]);
+          if (v2.length >= 2) return v2.slice(0, 220);
         }
       }
       return '';
     }
 
-    var brand = findLabel(['업체명', '업체\\s*명', '상품명', '캠페인명', '브랜드명', '제공\\s*업체']);
-    var offer = findLabel(['제공\\s*내역', '제공\\s*내용', '제공\\s*품목', '제공\\s*물품', '제공품', '제공\\s*혜택']);
-    var mission = findLabel(['방문\\s*후기\\s*포인트', '참여\\s*포인트', '작성\\s*가이드', '참여\\s*내용', '요청\\s*사항', '미션', '후기\\s*포인트']);
+    var brand = findLabel(['업체명', '업체\\s*명', '상품명', '캠페인명', '브랜드명', '제공\\s*업체', '업체\\s*이름']);
+    var offer = findLabel(['제공\\s*내역', '제공\\s*내용', '제공\\s*품목', '제공\\s*물품', '제공품', '제공\\s*혜택', '제공\\s*상품', '제공\\s*서비스', '체험\\s*상품', '체험\\s*내역']);
+    var mission = findLabel(['캠페인\\s*미션\\s*\\(\\s*필수\\s*\\)', '캠페인\\s*미션', '콘텐츠\\s*미션', '방문\\s*후기\\s*포인트', '참여\\s*포인트', '작성\\s*가이드', '참여\\s*내용', '요청\\s*사항', '후기\\s*포인트', '리뷰\\s*미션', '미션', '가이드\\s*라인', '가이드라인']);
+    var visit = findLabel(['방문\\s*(?:및\\s*)?예약', '방문\\s*위치', '체험\\s*시간', '매장\\s*정보', '방문\\s*기간', '체험\\s*기간']);
+    var extra = findLabel(['캠페인\\s*미션\\s*\\(\\s*상세\\s*\\)', '캠페인\\s*추가\\s*정보', '추가\\s*안내\\s*사항', '참여\\s*전\\s*필수\\s*확인\\s*사항', '유의\\s*사항', '주의\\s*사항']);
 
     var keywords = [];
+    var kwStop = /^(?:필수|선택|제목|본문|검색|해시|태그|키워드|작성|방법|예시|복사|블로그|인스타그램|인스타|유튜브|네이버|캠페인|미션|제공|내역|기간|안내|주의|확인|리뷰|후기|가이드|체험단|협찬|내돈내산|방문형|배송형|릴스|클립|기자단|제품|이벤트|광고|레뷰|미블|디너의여왕|강남맛집|서울오빠|revu|reviewpilot|dinnerqueen|mrblog|blog|naver)$/i;
     function addKeyword(rawKw) {
       var k = String(rawKw == null ? '' : rawKw).replace(/^#+/, '').replace(/^[\s\-·•*]+/, '').replace(/[.。]+$/, '').trim();
-      k = k.replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim();
+      k = k.replace(/\(.*?\)/g, '').replace(/（.*?）/g, '').replace(/\s+/g, ' ').trim();
       if (k.length < 2 || k.length > 24) return;
+      if (/[:：]/.test(k)) return;
+      if (kwStop.test(k)) return;
+      if (!/[가-힣A-Za-z]/.test(k)) return;
       var key = k.replace(/\s+/g, '').toLowerCase();
       for (var q = 0; q < keywords.length; q++) {
         if (keywords[q].replace(/\s+/g, '').toLowerCase() === key) return;
       }
       if (keywords.length < 10) keywords.push(k);
     }
+    function addKeywordList(rawText) {
+      var t = norm(rawText);
+      if (!t) return;
+      var chunks = t.split(/[,，、·•\/|\n]+/);
+      for (var ci = 0; ci < chunks.length; ci++) {
+        var chunk = String(chunks[ci] || '').trim();
+        if (!chunk) continue;
+        if (chunk.indexOf('#') !== -1) {
+          var hparts = chunk.split(/#/);
+          for (var hp = 0; hp < hparts.length; hp++) addKeyword(hparts[hp]);
+        } else {
+          addKeyword(chunk);
+        }
+      }
+    }
 
-    var kwRe = /(?:필수\s*키워드|필수키워드|포함\s*키워드|키워드|해시\s*태그|해시태그)\s*(?:[:：]|\n)\s*([^\n]{2,140})/g;
+    var kwLabelSrc = '필수\\s*키워드|필수키워드|포함\\s*키워드|검색\\s*키워드|제목\\s*키워드|본문\\s*키워드|노출\\s*키워드|키워드|해시\\s*태그|해시태그';
     var m;
-    while ((m = kwRe.exec(sourceText)) !== null && keywords.length < 10) {
-      var kparts = m[1].split(/[,，、·•\/|]+/);
-      for (var kp = 0; kp < kparts.length && keywords.length < 10; kp++) addKeyword(kparts[kp]);
+    // 1) "필수 키워드 : 제주 타이벡 감귤" 처럼 같은 줄에 콜론으로 이어지는 경우
+    var kwInlineRe = new RegExp('(?:' + kwLabelSrc + ')\\s*[:：|]\\s*([^\\n]{2,160})', 'g');
+    while ((m = kwInlineRe.exec(sourceText)) !== null && keywords.length < 10) {
+      addKeywordList(m[1]);
+    }
+    // 2) "검색키워드" 처럼 라벨만 한 줄에 있고 값이 다음 줄에 있는 경우
+    var kwLabelOnlyRe = new RegExp('^(?:' + kwLabelSrc + ')\\s*$');
+    var kwLineArr = sourceText.split(/\n/);
+    var anyLabelRe = new RegExp('^(?:' + kwLabelSrc + ')|[:：]');
+    for (var kli = 0; kli < kwLineArr.length && keywords.length < 10; kli++) {
+      var kln = norm(kwLineArr[kli]);
+      if (!kwLabelOnlyRe.test(kln)) continue;
+      for (var klj = kli + 1; klj < kwLineArr.length && klj <= kli + 2; klj++) {
+        var knxt = norm(kwLineArr[klj]);
+        if (!knxt) continue;
+        if (anyLabelRe.test(knxt)) break;
+        addKeywordList(knxt);
+        break;
+      }
+    }
+    // 키워드 박스에서 추가 수집 (라벨 없이 칩/버튼으로 렌더링된 경우)
+    for (var eb2 = 0; eb2 < extraParts.length && keywords.length < 10; eb2++) {
+      var box = extraParts[eb2];
+      if (box.length > 160 || /[:：]/.test(box)) continue;
+      if (/#/.test(box) || /,|、|·/.test(box)) addKeywordList(box);
     }
     var tagRe = /#([가-힣A-Za-z0-9_]{2,20})/g;
     while ((m = tagRe.exec(sourceText)) !== null && keywords.length < 10) addKeyword(m[1]);
     var titleAndDesc = title + ' ' + description;
     while ((m = tagRe.exec(titleAndDesc)) !== null && keywords.length < 10) addKeyword(m[1]);
 
+    // 미션 안의 글자수·사진/영상/해시태그 개수 힌트
+    var hints = [];
+    var hintPatterns = [/(\d[\d,]*)\s*자\s*(?:이상|↑|~|미만)/g, /(?:사진|이미지)\s*(\d+)\s*장/g, /(?:영상|동영상)\s*(\d+)\s*개/g, /(?:해시태그|태그)\s*(\d+)\s*개/g];
+    for (var hi = 0; hi < hintPatterns.length; hi++) {
+      var hm;
+      while ((hm = hintPatterns[hi].exec(sourceText)) !== null && hints.length < 8) {
+        var hint = norm(hm[0]);
+        if (hints.indexOf(hint) === -1) hints.push(hint);
+      }
+    }
+
     return {
       ok: true,
       url: url,
       host: host,
       site: site,
+      platformLabel: platformLabel,
       title: title,
       cleanTitle: cleanTitle,
       description: description,
       selection: sel,
-      text: sourceText.slice(0, 6000),
+      text: sourceText.slice(0, 8000),
       keywords: keywords.slice(0, 8),
       brand: brand,
       offer: offer,
-      mission: mission
+      mission: mission,
+      visit: visit,
+      extra: extra,
+      hints: hints.slice(0, 6)
     };
   }
 
   function cleanProductName(raw) {
     var s = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim();
-    s = s.replace(/^(?:\[[^\]]{1,12}\]\s*)+/, '');
-    s = s.replace(/\s*[-|–—:]\s*(?:네이버\s*블로그|NAVER|레뷰|REVU|강남맛집|디너의여왕|서울오빠|애드픽|링블|포블로그)\s*$/i, '');
-    s = s.replace(/^["'“”‘’]+|["'“”‘’]+$/g, '');
+    s = s.replace(/^(?:\[[^\]]{1,14}\]\s*)+/, '');
+    s = s.replace(/\s*[-|–—:]\s*(?:네이버\s*블로그|NAVER|레뷰|REVU|강남맛집|디너의여왕|서울오빠|서울오빠\s*체험단|미블|애드픽|링블|포블로그)\s*$/i, '');
+    s = s.replace(/\s*(?:캠페인|체험단)\s*$/i, '');
+    s = s.replace(/\s+\d+\s*차\s*$/i, '');
+    s = s.replace(/^[\"'“”‘’]+|[\"'“”‘’]+$/g, '');
+    s = s.trim();
     if (s.length > 70) s = s.slice(0, 69).trim() + '…';
     return s;
   }
@@ -2144,8 +2665,26 @@
     return out;
   }
 
+  function formatShortDue(iso) {
+    if (!isValidISODate(iso)) return '';
+    return iso.slice(5, 7) + '.' + iso.slice(8, 10);
+  }
+
   function applyGuide(info) {
     var filled = [];
+
+    // 0) 마감일 · 제공 가치 자동 감지 (v0.4.0)
+    var fullText = ((info.selection ? info.selection + '\n' : '') + (info.text || ''));
+    var due = '';
+    var offerValue = 0;
+    try {
+      if (Gen.extractDueDate) due = Gen.extractDueDate(fullText) || '';
+      if (Gen.extractOfferValue) {
+        offerValue = Gen.extractOfferValue(info.offer || '');
+        if (!offerValue) offerValue = Gen.extractOfferValue(fullText);
+      }
+    } catch (eMeta) { due = ''; offerValue = 0; }
+    guideMeta = { due: due, value: offerValue };
 
     // 1) 업체/상품명
     var productGuess = cleanProductName(info.brand || info.cleanTitle || info.title || '');
@@ -2169,12 +2708,23 @@
       filled.push('키워드 ' + kwList.length + '개');
     }
 
-    // 3) 방문/사용 포인트
+    // 3) 방문/사용 포인트 (제공 내역 · 미션 · 방문/예약 · 안내 · 힌트)
     var parts = [];
-    if (info.offer) parts.push('제공 내역: ' + info.offer);
-    if (info.mission) parts.push('참여 포인트: ' + info.mission);
-    if (info.selection && info.selection.length >= 10) parts.push('선택한 문구: ' + info.selection);
-    else if (info.description && info.description.length >= 15 && !info.offer && !info.mission) parts.push(info.description);
+    function pushPart(label, value) {
+      var v = String(value || '').replace(/\s+/g, ' ').trim();
+      if (!v) return;
+      for (var pi = 0; pi < parts.length; pi++) {
+        if (parts[pi].indexOf(v) !== -1) return;
+      }
+      parts.push(label + v);
+    }
+    if (info.offer) pushPart('제공 내역: ', info.offer);
+    if (info.mission) pushPart('참여 포인트: ', info.mission);
+    if (info.hints && info.hints.length) pushPart('미션 힌트: ', info.hints.join(', '));
+    if (info.visit) pushPart('방문/예약: ', info.visit);
+    if (info.extra) pushPart('안내: ', info.extra);
+    if (info.selection && info.selection.length >= 10) pushPart('선택한 문구: ', info.selection);
+    else if (info.description && info.description.length >= 15 && !info.offer && !info.mission && !info.visit) pushPart('', info.description);
     if (!parts.length) {
       var ex = excerptFromText(info.text, 280);
       if (ex) parts.push(ex);
@@ -2191,11 +2741,20 @@
       filled.push('포인트 메모');
     }
 
+    if (due) filled.push('마감 ' + formatShortDue(due));
+    if (offerValue) filled.push('제공 가치 ' + formatWon(offerValue));
+    // 키워드 추천 칩은 새 가이드 기준으로 다시 시작
+    subKeywordList = [];
+    renderSubKeywordChips();
+
     // AI 모드 참고용 페이지 컨텍스트
+    var platformName = info.platformLabel || info.site || info.host || '';
     state.sourceContext = {
       url: info.url || '',
-      site: info.site || info.host || '',
+      site: platformName,
       title: info.title || '',
+      due: due,
+      value: offerValue,
       text: ((info.selection ? info.selection + '\n' : '') + (info.text || '')).slice(0, 3000)
     };
 
@@ -2204,12 +2763,23 @@
     src.innerHTML = '';
     src.classList.remove('hidden');
     var line1 = document.createElement('div');
-    line1.textContent = '📋 ' + (info.site || info.host || '현재 페이지') + ' · ' + shortText(info.title || info.cleanTitle || '', 44);
+    line1.textContent = '📋 ' + (platformName || '현재 페이지') + ' · ' + shortText(info.cleanTitle || info.title || '', 44);
     var line2 = document.createElement('small');
     line2.textContent = filled.length ? (filled.join(', ') + ' 자동 입력 완료') : '자동으로 채울 내용을 찾지 못했어요 — 직접 입력해 주세요';
     if (!kwList.length) line2.textContent += ' · 키워드는 페이지에서 못 찾았어요';
     src.appendChild(line1);
     src.appendChild(line2);
+    if (due || offerValue) {
+      var line3 = document.createElement('small');
+      line3.className = 'guide-meta';
+      var metaBits = [];
+      if (due) metaBits.push('🗓️ 마감 ' + due);
+      if (offerValue) metaBits.push('💰 제공 가치 ' + formatWon(offerValue));
+      line3.textContent = metaBits.join(' · ') + ' — 보드에 저장하면 함께 기록돼요';
+      src.appendChild(line3);
+
+      // 정보 카드: 마감일·제공 가치를 바로 확인하고 필요하면 지울 수 있게 안내만 (값은 보드 저장 시 반영)
+    }
 
     schedulePersist();
     if (filled.length) toast('가이드를 가져왔어요 (' + filled.join(', ') + ')');
@@ -2526,8 +3096,20 @@
     $('keywords').addEventListener('input', function () {
       state.inputs.keywords = this.value;
       renderKeywordPreview();
+      renderSubKeywordChips();
       schedulePersist();
     });
+
+    // 연관 서브 키워드 추천 (v0.4.0)
+    if ($('subKeywordBtn')) $('subKeywordBtn').addEventListener('click', generateSubKeywords);
+    if ($('subKeywordChips')) {
+      $('subKeywordChips').addEventListener('click', function (e) {
+        var target = e.target;
+        var chip = target && target.closest ? target.closest('[data-subkw]') : null;
+        if (!chip || chip.disabled) return;
+        addSubKeyword(chip.getAttribute('data-subkw'));
+      });
+    }
 
     // 세그먼트 컨트롤
     bindSegmented('channel', function (v) {
@@ -2640,9 +3222,25 @@
 
     // 히스토리
     $('historyList').addEventListener('click', handleHistoryClick);
+    if ($('historySearch')) {
+      $('historySearch').addEventListener('input', function () {
+        historyQuery = this.value || '';
+        renderHistory();
+      });
+    }
+    if ($('historyPinnedOnly')) {
+      $('historyPinnedOnly').addEventListener('change', function () {
+        historyPinnedOnly = !!this.checked;
+        renderHistory();
+      });
+    }
     $('clearHistoryBtn').addEventListener('click', function () {
       armButton(this, '전체 삭제', '한 번 더 누르면 삭제', function () {
         state.history = [];
+        historyQuery = '';
+        historyPinnedOnly = false;
+        if ($('historySearch')) $('historySearch').value = '';
+        if ($('historyPinnedOnly')) $('historyPinnedOnly').checked = false;
         saveHistory();
         renderHistory();
         toast('히스토리를 모두 비웠어요');

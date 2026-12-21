@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
-  <title>ReviewPilot v0.3.0 사용 설명서 — 리뷰파일럿</title>
+  <title>ReviewPilot v0.4.0 사용 설명서 — 리뷰파일럿</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body class="doc-body">
@@ -14,7 +14,7 @@
     <div>
       <h1>ReviewPilot 리뷰파일럿<br>전체 사용 설명서</h1>
       <p>체험단 마감 보드 + 스마트에디터 ONE 서식 복사·바로 넣기 + 공정위 스마트 검수기</p>
-      <span class="doc-ver">v0.3.0 · Chrome 확장 프로그램</span>
+      <span class="doc-ver">v0.4.0 · Chrome 확장 프로그램</span>
     </div>
   </header>
 
@@ -22,6 +22,7 @@
     <a href="#install">1. 설치</a>
     <a href="#board">2. 마감 보드 &amp; 백업</a>
     <a href="#workflow">3. 가이드 가져오기 → 보드 → 원고</a>
+    <a href="#v04">v0.4.0 스마트 감지·서브 키워드·히스토리</a>
     <a href="#generate">4. 원고 생성 &amp; 체크리스트</a>
     <a href="#editor">5. 스마트에디터 서식 복사·바로 넣기</a>
     <a href="#presets">6. 업종 프리셋 · 내 말투 학습</a>
@@ -30,6 +31,7 @@
     <a href="#comparison">무료 로컬 vs AI</a>
     <a href="#v1">v1.0.0 출시 체크리스트</a>
     <a href="#faq">FAQ</a>
+    <a href="privacy.html">개인정보처리방침</a>
   </nav>
 
   <section class="doc-section" id="install">
@@ -38,11 +40,11 @@
     <h3>준비물</h3>
     <ul>
       <li>Google Chrome <b>114 이상</b> (사이드 패널 API 지원 버전)</li>
-      <li>GitHub 릴리스에서 내려받은 <code>review-pilot-v0.3.0.zip</code></li>
+      <li>GitHub 릴리스에서 내려받은 <code>review-pilot-v0.4.0.zip</code></li>
     </ul>
     <h3>설치 순서</h3>
     <ol>
-      <li>릴리스 페이지에서 <b>review-pilot-v0.3.0.zip</b>을 내려받습니다.</li>
+      <li>릴리스 페이지에서 <b>review-pilot-v0.4.0.zip</b>을 내려받습니다.</li>
       <li>압축을 <b>새 폴더 하나를 만들어 그 안에</b> 풉니다. 폴더 바로 안에 <code>manifest.json</code>, <code>sidepanel.html</code>, <code>guide.html</code> 등이 있어야 해요. (예: <code>내문서/review-pilot/</code>)</li>
       <li>Chrome 주소창에 <code>chrome://extensions</code>를 입력하고 이동합니다.</li>
       <li>오른쪽 위 <b>개발자 모드</b> 스위치를 켭니다.</li>
@@ -103,24 +105,56 @@
   <section class="doc-section" id="workflow">
     <h2><span class="doc-num">3</span> 체험단 공고 → 가이드 가져오기 → 보드에 저장</h2>
     <ol>
-      <li>레뷰, 강남맛집, 디너의여왕, 네이버 블로그 등 <b>체험단 캠페인 페이지</b>를 엽니다.</li>
+      <li>레뷰, 강남맛집, 디너의여왕, 서울오빠, 미블, 네이버 블로그 등 <b>체험단 캠페인 페이지</b>를 엽니다.</li>
       <li>툴바의 <b>ReviewPilot 아이콘</b>을 클릭해 사이드 패널을 엽니다. (이 클릭으로 현재 탭에 <code>activeTab</code> 권한이 부여됩니다.)</li>
       <li><b>✏️ 작성</b> 탭의 <b>📋 현재 페이지 가이드 가져오기</b>를 누릅니다. 현재 페이지에서 아래 내용을 읽어 자동으로 채워요.
         <ul>
-          <li>페이지 제목(사이트명 꼬리 제거) → <b>업체/상품명</b></li>
-          <li><code>필수 키워드:</code> 라벨, <code>#해시태그</code> → <b>필수 키워드</b></li>
-          <li><code>제공 내역</code>, <code>참여 포인트</code>, 선택한 문구, 페이지 설명 → <b>방문/사용 포인트</b> 메모</li>
+          <li>페이지 제목(사이트명 꼬리·머리표 제거) → <b>업체/상품명</b></li>
+          <li><code>필수 키워드</code>·<code>검색키워드</code>·<code>제목키워드</code>·<code>해시태그</code> → <b>필수 키워드</b></li>
+          <li><code>제공 내역</code>, <code>참여 포인트</code>·<code>콘텐츠 미션</code>·<code>방문/예약</code>·<code>안내사항</code>, 미션 힌트(글자수·사진 장수), 선택한 문구 → <b>방문/사용 포인트</b> 메모</li>
+          <li><b>리뷰/콘텐츠 등록 기간</b>의 끝 날짜 → <b>마감일</b>, <code>제공 내역</code>의 금액(예: 2만원 식사권 → 20,000원) → <b>제공 가치</b></li>
         </ul>
       </li>
       <li>내용을 확인·수정한 뒤 <b>🗂️ 보드에 저장</b>을 누릅니다. 마감 보드에 새 캠페인이 기록되고, 그 캠페인이 <b>활성 캠페인</b>으로 연결돼요.
         <ul>
-          <li>페이지에서 읽은 사이트 이름(예: 레뷰)이 <b>체험단 사이트</b>에 자동으로 들어갑니다.</li>
-          <li>이미 활성 캠페인이 있으면 새로 만들지 않고 그 캠페인의 내용을 업데이트합니다.</li>
+          <li>페이지에서 읽은 사이트 이름(예: 레뷰·강남맛집·디너의여왕·서울오빠·미블)이 <b>체험단 사이트</b>에 자동으로 들어갑니다.</li>
+          <li>감지된 마감일과 제공 가치도 함께 저장됩니다. 가이드 카드에 “🗓️ 마감 2026-12-22 · 💰 제공 가치 20,000원”처럼 표시됩니다.</li>
+          <li>이미 활성 캠페인이 있으면 새로 만들지 않고 그 캠페인의 내용을 업데이트합니다(빈 마감일·제공 가치만 채워요).</li>
         </ul>
       </li>
-      <li><b>🗂️ 마감 보드</b> 탭에서 <b>수정</b>을 눌러 마감일·채널·제공 가치를 채워 넣습니다.</li>
+      <li><b>🗂️ 마감 보드</b> 탭에서 <b>수정</b>을 눌러 채워지지 않은 마감일·채널·제공 가치를 보완합니다.</li>
     </ol>
     <div class="doc-callout">📌 공고 페이지가 열린 직후라면 페이지를 새로고침한 뒤 확장 아이콘을 한 번 눌러 다시 시도해 보세요. <code>chrome://</code> 같은 내부 페이지나 PDF 뷰어에서는 가이드 가져오기가 동작하지 않습니다.</div>
+  </section>
+
+  <section class="doc-section" id="v04">
+    <h2><span class="doc-num">+</span> v0.4.0 새로운 기능 — 스마트 가이드 감지 · 서브 키워드 · 히스토리 검색·고정</h2>
+    <h3>1) 체험단 플랫폼별 가이드 스마트 감지</h3>
+    <ul>
+      <li><b>마감일 자동 감지</b> — <code>리뷰 기간</code>, <code>리뷰등록 기간</code>, <code>콘텐츠 등록 기간</code>, <code>콘텐츠 등록일</code>, <code>리뷰 마감일</code> 같은 라벨 뒤의 날짜 범위에서 <b>끝 날짜</b>를 마감일로 읽습니다. (예: <code>26.12.24 – 27.01.07</code> → <code>2027-01-07</code>, <code>12.24 ~ 01.07</code> → 연도 자동 보정) 신청 기간·발표일은 마감일로 잡지 않습니다.</li>
+      <li><b>제공 가치 자동 감지</b> — <code>제공 내역</code>의 금액을 읽습니다. (<code>2만원 식사권</code> → 20,000원, <code>47.800원</code> → 47,800원, <code>총 11만원 상당</code> → 110,000원)</li>
+      <li><b>플랫폼별 라벨 대응</b> — 레뷰(콘텐츠 등록 기간·콘텐츠 미션), 강남맛집, 디너의여왕(제공 내역·방문 및 예약·참여 전 필수 확인사항·캠페인 미션), 서울오빠(검색키워드·리뷰등록 기간·캠페인 미션(필수/상세)), 미블(제목키워드·캠페인미션) 페이지에서 라벨을 읽고, 키워드 박스·해시태그 영숫자 칩도 보조 수집합니다.</li>
+      <li><b>보드 저장 시 자동 반영</b> — 감지된 마감일·제공 가치와 플랫폼 이름이 새 캠페인에 함께 저장되어, 보드에서 D-day와 제공 가치를 바로 볼 수 있습니다.</li>
+    </ul>
+    <h3>2) 연관 서브 키워드 추천</h3>
+    <ul>
+      <li>작성 탭의 필수 키워드 아래 <b>✨ 연관 서브 키워드 추천</b> 버튼을 누르면 업체/키워드와 업종 프리셋에 맞는 롱테일 키워드 <b>5개</b>를 제안합니다.</li>
+      <li>기본 추천: <code>강남 파스타 주차</code>, <code>강남 파스타 후기</code>, <code>강남 파스타 메뉴 추천</code>, <code>강남 파스타 솔직후기</code>, <code>강남 파스타 재방문</code> (업종별로 웨이팅·분위기·가격·효과·조식·영업시간 등으로 변경)</li>
+      <li>칩을 누르면 <b>필수 키워드</b>에 바로 추가되고, 추가된 칩은 <code>✓</code>로 바뀌어 중복 추가를 막습니다. (필수 키워드는 최대 10개)</li>
+    </ul>
+    <h3>3) 히스토리 검색 · 고정</h3>
+    <ul>
+      <li><b>최근 30개까지</b> 자동 보관합니다. (<code>rp.history</code>)</li>
+      <li>히스토리 탭 상단 <b>검색창</b>에서 업체명·제목·키워드·본문을 공백 무시하고 검색합니다. 결과가 없으면 안내 화면을 붙입니다.</li>
+      <li>각 원고 제목 옆 <b>☆</b>를 누르면 <b>★ 고정</b>됩니다. 고정한 원고는 맨 위에 표시되고, 30개가 넘어도 삭제되지 않습니다. <b>★ 고정만 보기</b> 체크박스로 고정한 원고만 모아 볼 수 있습니다.</li>
+    </ul>
+    <h3>4) 스마트에디터 본문 바로 넣기 개선</h3>
+    <ul>
+      <li>스마트에디터 ONE의 <code>iframe#mainFrame</code>(<code>PostWriteForm.naver</code>, 중첩 iframe 포함)과 숨은 <code>contenteditable</code> 편집 프레임까지 탐색합니다.</li>
+      <li>제목은 <code>.se-documentTitle .se-title-text</code>·<code>.se-title-text</code>·<code>.se-title-input</code>, 본문은 <code>.se-main-container .se-component-content[contenteditable="true"]</code>·<code>.se-component-content[contenteditable="true"]</code>·<code>.se-content [contenteditable="true"]</code>·<code>.se-text-paragraph[contenteditable="true"]</code> 순서로 탐색합니다.</li>
+      <li>서식 삽입(<code>execCommand('insertHTML')</code>)이 막히면 DOM에 직접 삽입하고 “서식이 일부 다를 수 있어요” 안내 배너를 띄웁니다. 제목 칸이나 본문 영역을 못 찾으면 화면에서 직접 입력·<b>서식 복사</b> 후 <b>Ctrl+V</b> 순서를 안내합니다.</li>
+      <li>어느 경우든 사용자가 <b>📝 블로그에 바로 넣기</b>를 누른 순간에만 현재 탭에서 1회 실행됩니다.</li>
+    </ul>
   </section>
 
   <section class="doc-section" id="generate">
@@ -168,7 +202,7 @@
   </section>
 
   <section class="doc-section" id="editor">
-    <h2><span class="doc-num">5</span> 스마트에디터 ONE 서식 복사 · 바로 넣기 (v0.3.0)</h2>
+    <h2><span class="doc-num">5</span> 스마트에디터 ONE 서식 복사 · 바로 넣기 (v0.3.0 → v0.4.0 개선)</h2>
     <p>네이버 블로그 스마트에디터 ONE에 맞춰 본문을 <b>서식 있는 HTML</b>로 변환해 클립보드에 넣습니다. 일반 텍스트로 붙여넣을 때 소제목·문단 구분이 깨지는 문제를 줄여 줍니다.</p>
     <h3>방법 1 — 서식 복사 → Ctrl+V</h3>
     <ol>
@@ -210,7 +244,7 @@
       </li>
       <li><b>활성 캠페인</b>이 연결된 상태에서 원고를 복사하면 알림 배너에 <b>완료로 표시</b> 버튼이 나타납니다. 붙여넣기를 마친 뒤 누르면 마감 보드의 해당 캠페인이 <b>완료</b>로 바뀝니다.</li>
       <li>작성·결과 탭 위의 <b>📌 마감 보드 작업 중</b> 바에서도 <b>✅ 완료 처리</b> 또는 <b>해제</b>를 할 수 있어요.</li>
-      <li><b>🕘 히스토리</b> 탭에 최근 원고 <b>10개</b>가 자동 저장되며, <b>불러오기</b>로 다시 열거나 <b>삭제</b>할 수 있습니다. (<b>전체 삭제</b>는 한 번 더 누르면 실행)</li>
+      <li><b>🕘 히스토리</b> 탭에 최근 원고 <b>30개</b>가 자동 저장되며, 검색창에서 업체명·제목·키워드·본문으로 찾고 <b>불러오기</b>·<b>삭제</b>할 수 있습니다. <b>☆</b>를 누르면 <b>★ 고정</b>되어 30개가 넘어도 맨 위에 남고, <b>★ 고정만 보기</b>로 모아 볼 수 있습니다. (<b>전체 삭제</b>는 한 번 더 누르면 실행)</li>
     </ol>
     <div class="doc-callout">✅ 보드에서 캠페인을 완료 처리하면 요약 바의 <b>남은 캠페인</b>이 줄고 <b>작성 완료</b>가 늘어납니다. 목록에서 완료된 캠페인은 완료 표시와 함께 맨 아래로 정렬돼요.</div>
   </section>
@@ -263,14 +297,15 @@
   <section class="doc-section" id="v1">
     <h2><span class="doc-num">9</span> v1.0.0 정식 출시 전 체크리스트</h2>
     <ul>
-      <li><b>Chrome Web Store MV3 심사</b> — 단일 목적·권한 사유 문서 최종 점검. <code>activeTab</code>·<code>scripting</code>만 사용하고 <code>&lt;all_urls&gt;</code>는 요청하지 않습니다.</li>
-      <li><b>개인정보처리방침·데이터 사용 고지</b> — AI 모드에서 입력 내용이 선택한 제공자 API로만 전송된다는 범위를 스토어 등록정보에 게시.</li>
-      <li><b>실제 사이트 회귀 테스트</b> — 레뷰·강남맛집·디너의여왕 가이드 파싱, 네이버 블로그 스마트에디터 ONE 서식 복사·바로 넣기 셀렉터를 실제 화면에서 검증.</li>
+      <li><b>Chrome Web Store MV3 심사</b> — 단일 목적·권한 사유 문서(<code>docs/store-listing.md</code>)와 개인정보처리방침(<code>privacy.html</code>)을 준비했습니다. <code>activeTab</code>·<code>scripting</code>만 사용하고 <code>&lt;all_urls&gt;</code>는 요청하지 않습니다.</li>
+      <li><b>개인정보처리방침·데이터 사용 고지</b> — AI 모드에서 입력 내용이 선택한 제공자 API로만 전송된다는 범위를 보드·방침 페이지에 게시했습니다.</li>
+      <li><b>실제 사이트 회귀 테스트</b> — 레뷰·강남맛집·디너의여왕·서울오빠·미블 가이드 파싱, 네이버 블로그 스마트에디터 ONE 서식 복사·바로 넣기 셀렉터를 실제 화면에서 검증.</li>
       <li><b>데이터 백업·복원</b> — JSON/CSV 내보내기·가져오기 왕복 검증 (v0.3.0 구현 완료).</li>
+      <li><b>가이드 스마트 감지·서브 키워드·히스토리 검색·고정</b> (v0.4.0 구현 완료)</li>
       <li><b>결제·라이선스</b> — LemonSqueezy(글로벌) 또는 토스페이먼츠·포트원(국내) 라이선스 키 + 웹훅 + Cloudflare Workers 등 경량 백엔드. 결제 시크릿·AI 마스터 키는 확장에 넣지 않습니다.</li>
       <li><b>Pro AI 크레딧</b> — 사용자 API 키 입력 없이 쓰는 서버 프록시 AI와 사용량 제한.</li>
       <li><b>요금제·리포트</b> — 월별 제공 가치 리포트(CSV), 우선 지원 이메일, 요금제·랜딩 페이지 최신화.</li>
-      <li><b>품질·확장</b> — AI 프롬프트 A/B 점검, 키워드 분석기(경쟁도·검색 의도), 히스토리 검색, 스토어 스크린샷·프로모션 타일 제출.</li>
+      <li><b>품질·확장</b> — AI 프롬프트 A/B 점검, 키워드 분석기(경쟁도·검색 의도), 크롬 스토어 스크린샷·프로모션 타일 제출.</li>
     </ul>
   </section>
 
@@ -314,19 +349,20 @@
     <h2>개인정보 · 보안 요약</h2>
     <ul>
       <li><b>수집하는 개인정보 없음</b> — 개발자 서버가 없으며 어떤 데이터도 외부로 자동 전송되지 않습니다.</li>
-      <li><b>로컬 저장</b> — 마감 보드(<code>rp.campaigns</code>), 원고 히스토리(최근 10개, <code>rp.history</code>), 저장한 프리셋(<code>rp.presets</code>), 입력 폼 상태·활성 캠페인(<code>rp.state</code>), 설정·API 키·사용량(<code>rp.settings</code>, <code>rp.usage</code>)은 모두 이 브라우저의 <code>chrome.storage.local</code>에만 저장됩니다.</li>
+      <li><b>로컬 저장</b> — 마감 보드(<code>rp.campaigns</code>), 원고 히스토리(최근 30개 + ★ 고정, <code>rp.history</code>), 저장한 프리셋(<code>rp.presets</code>), 입력 폼 상태·활성 캠페인(<code>rp.state</code>), 설정·API 키·사용량(<code>rp.settings</code>, <code>rp.usage</code>)은 모두 이 브라우저의 <code>chrome.storage.local</code>에만 저장됩니다.</li>
       <li><b>페이지 접근 범위</b> — <b>현재 페이지 가이드 가져오기</b>와 <b>블로그에 바로 넣기</b> 버튼을 누른 순간의 활성 탭만 <code>activeTab</code> 권한으로 사용합니다. 다른 탭이나 방문 기록은 읽지 않습니다.</li>
       <li><b>AI 모드 데이터 전송</b> — <code>AI 고도화</code> 모드를 직접 실행했을 때에만 입력 내용이 선택한 제공자(OpenAI 또는 Google Gemini) API로 전송됩니다.</li>
     </ul>
     <div class="doc-actions">
-      <a class="btn btn-primary" href="https://github.com/WaraGe/ReviewPilot/releases/tag/v0.3.0" target="_blank" rel="noopener">⬇️ v0.3.0 릴리스 내려받기</a>
+      <a class="btn btn-primary" href="https://github.com/WaraGe/ReviewPilot/releases/tag/v0.4.0" target="_blank" rel="noopener">⬇️ v0.4.0 릴리스 내려받기</a>
+      <a class="btn btn-soft" href="privacy.html">🔒 개인정보처리방침 전문 보기</a>
       <a class="btn btn-soft" href="https://github.com/WaraGe/ReviewPilot" target="_blank" rel="noopener">GitHub 저장소 보기</a>
     </div>
   </section>
 
   <footer class="doc-footer">
-    © 2026 ReviewPilot (리뷰파일럿) v0.3.0 · 체험단 마감 보드 + 스마트에디터 원고 생성기<br>
-    <a href="https://github.com/WaraGe/ReviewPilot" target="_blank" rel="noopener">github.com/WaraGe/ReviewPilot</a>
+    © 2026 ReviewPilot (리뷰파일럿) v0.4.0 · 체험단 마감 보드 + 스마트에디터 원고 생성기<br>
+    <a href="https://github.com/WaraGe/ReviewPilot" target="_blank" rel="noopener">github.com/WaraGe/ReviewPilot</a> · <a href="privacy.html">개인정보처리방침</a>
   </footer>
 </div>
 </body>

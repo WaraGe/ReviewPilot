@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>ReviewPilot 개인정보처리방침 · Privacy Policy — 리뷰파일럿</title>
+  <meta name="description" content="ReviewPilot (리뷰파일럿) Chrome 확장 프로그램의 개인정보처리방침 및 데이터 사용 고지 (한국어 · English).">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f5fa; --card: #ffffff; --soft: #eef0f7; --text: #1a1c28; --muted: #5c637a;
+      --border: #e3e6f0; --accent: #5856d6; --accent-soft: #ecebff; --accent-text: #4a46c2; --ok: #15803d; --ok-soft: #e5f6eb;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --bg: #101119; --card: #191b26; --soft: #222535; --text: #eef0f8; --muted: #a0a6bd;
+        --border: #2a2e40; --accent: #7c7bff; --accent-soft: #262447; --accent-text: #bcbaff; --ok: #4ade80; --ok-soft: #16301f;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, -apple-system, "Segoe UI", sans-serif;
+      line-height: 1.72; font-size: 15px; word-break: keep-all;
+    }
+    .page { max-width: 860px; margin: 0 auto; padding: 28px 20px 56px; }
+    .hero {
+      display: flex; align-items: center; gap: 14px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 18px; padding: 20px 22px; box-shadow: 0 8px 24px rgba(20, 24, 45, .06);
+    }
+    .hero img { width: 52px; height: 52px; border-radius: 13px; }
+    .hero h1 { margin: 0; font-size: 22px; line-height: 1.3; }
+    .hero p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    .ver { display: inline-block; margin-top: 8px; padding: 2px 9px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-text); font-size: 12px; font-weight: 700; }
+    nav.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 22px; }
+    nav.toc a { padding: 5px 11px; border-radius: 99px; background: var(--card); border: 1px solid var(--border); color: var(--accent-text); text-decoration: none; font-size: 12.5px; font-weight: 600; }
+    section.doc { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px 22px; margin-bottom: 14px; }
+    section.doc h2 { margin: 0 0 10px; font-size: 17px; line-height: 1.4; }
+    section.doc h2 .num { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0 6px; margin-right: 8px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-text); font-size: 12.5px; vertical-align: 1px; }
+    section.doc h3 { margin: 16px 0 6px; font-size: 14.5px; }
+    section.doc p { margin: 8px 0; }
+    section.doc ul { margin: 8px 0; padding-left: 20px; }
+    section.doc li { margin: 4px 0; }
+    code { background: var(--soft); padding: 1px 6px; border-radius: 6px; font-size: 13px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13.5px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--soft); font-weight: 700; }
+    .callout { background: var(--ok-soft); color: var(--ok); border-radius: 12px; padding: 11px 14px; font-weight: 700; font-size: 14px; margin: 10px 0; }
+    .muted { color: var(--muted); font-size: 13px; }
+    footer { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 22px; line-height: 1.8; }
+    footer a { color: var(--accent-text); }
+    @media (max-width: 560px) { .hero h1 { font-size: 19px; } .page { padding: 16px 12px 40px; } section.doc { padding: 16px; } }
+  </style>
+</head>
+<body>
+<div class="page">
+  <header class="hero">
+    <img src="icons/icon128.png" alt="ReviewPilot 아이콘">
+    <div>
+      <h1>ReviewPilot 개인정보처리방침<br>Privacy Policy &amp; Data Disclosure</h1>
+      <p>리뷰파일럿 — 체험단 마감 보드 · 스마트에디터 원고 생성기 Chrome 확장 프로그램</p>
+      <span class="ver">v0.4.0 · 시행일 2026-12-21</span>
+    </div>
+  </header>
+
+  <nav class="toc" aria-label="목차">
+    <a href="#summary">요약</a>
+    <a href="#data">수집·저장</a>
+    <a href="#ai">AI 전송</a>
+    <a href="#perms">권한</a>
+    <a href="#share">공유·판매</a>
+    <a href="#delete">보관·삭제</a>
+    <a href="#limited">Limited Use</a>
+    <a href="#en">English</a>
+    <a href="#contact">문의</a>
+  </nav>
+
+  <section class="doc" id="summary">
+    <h2><span class="num">1</span>한눈에 요약</h2>
+    <div class="callout">ReviewPilot은 개발자 서버가 없으며, 어떤 데이터도 개발자에게 전송·수집·판매하지 않습니다.</div>
+    <ul>
+      <li><b>로컬 처리</b> — 원고 생성(무료 로컬 모드), 마감 보드, 히스토리, 프리셋, 체크리스트는 모두 사용자의 브라우저 안에서만 실행됩니다.</li>
+      <li><b>로컬 저장</b> — 입력한 내용과 설정은 <code>chrome.storage.local</code>에만 저장되며, 사용자가 삭제하거나 확장을 제거하면 사라집니다.</li>
+      <li><b>현재 탭 접근</b> — <b>현재 페이지 가이드 가져오기</b>와 <b>블로그에 바로 넣기</b> 버튼을 누른 순간의 활성 탭만 <code>activeTab</code> 권한으로 사용합니다. 다른 탭·방문 기록을 읽지 않습니다.</li>
+      <li><b>선택적 AI 모드</b> — 사용자가 직접 API 키를 넣고 <b>AI 고도화</b> 모드를 실행한 경우에만, 입력 내용이 선택한 AI 제공자(OpenAI 또는 Google Gemini) API로 전송됩니다. 이때 전송 주체는 사용자 본인이며, 개발자는 중간 서버를 운영하지 않습니다.</li>
+      <li><b>광고·분석 도구 없음</b> — 광고 SDK, 트래킹 픽셀, 사용 통계 수집이 없습니다.</li>
+    </ul>
+  </section>
+
+  <section class="doc" id="data">
+    <h2><span class="num">2</span>처리하는 데이터와 저장 위치</h2>
+    <p>ReviewPilot은 확장 프로그램의 단일 목적(체험단 캠페인 마감 관리 및 네이버 블로그·인스타그램·쇼츠 원고 작성 보조)을 수행하기 위해 아래 데이터를 <b>사용자의 브라우저 로컬 저장소</b>에만 보관합니다.</p>
+    <table>
+      <thead><tr><th>저장 키 (<code>chrome.storage.local</code>)</th><th>내용</th><th>보관 방식</th></tr></thead>
+      <tbody>
+        <tr><td><code>rp.campaigns</code></td><td>마감 보드 캠페인(업체·상품명, 마감일, 채널, 체험단 사이트, 제공 가치, 필수 키워드, 메모, 완료 여부)</td><td>로컬 전용 · 기기 밖 전송 없음</td></tr>
+        <tr><td><code>rp.history</code></td><td>생성한 원고 히스토리(최근 30개 + 사용자가 ★ 고정한 항목, 입력값·결과 포함)</td><td>로컬 전용</td></tr>
+        <tr><td><code>rp.presets</code></td><td>사용자가 저장한 업종·말투·글자수·표기·사진 가이드·말투 샘플 프리셋</td><td>로컬 전용</td></tr>
+        <tr><td><code>rp.state</code></td><td>작성 중인 입력 폼, 마지막 결과, 활성 캠페인, 활성 탭, 생성 시드</td><td>로컬 전용</td></tr>
+        <tr><td><code>rp.settings</code></td><td>생성 모드, AI 제공자·모델 선택, 사용자가 입력한 AI API 키, 테마</td><td>로컬 전용 (AI 모드 실행 시에만 해당 제공자에게 전송)</td></tr>
+        <tr><td><code>rp.usage</code></td><td>AI 무료 체험 사용 횟수(날짜별 카운트)</td><td>로컬 전용</td></tr>
+      </tbody>
+    </table>
+    <h3>현재 페이지에서 읽는 내용</h3>
+    <p><b>현재 페이지 가이드 가져오기</b>를 누르면 현재 탭의 화면 텍스트(제목, 제공 내역, 참여 포인트, 필수 키워드, 리뷰/콘텐츠 등록 기간 등)와 사용자가 드래그해 선택한 문구를 읽어 입력 폼을 채웁니다. 읽은 내용은 위 로컬 저장소에 저장되며, 개발자나 제3자에게 자동 전송되지 않습니다. <b>블로그에 바로 넣기</b>는 현재 탭이 <code>blog.naver.com</code> 글쓰기 화면일 때 제목·본문을 입력하는 데에만 사용됩니다.</p>
+  </section>
+
+  <section class="doc" id="ai">
+    <h2><span class="num">3</span>선택적 외부 전송 (AI 고도화 모드)</h2>
+    <p>무료 로컬 템플릿 모드는 네트워크 통신을 하지 않습니다. 사용자가 <b>AI 고도화</b> 모드를 선택하고 <b>원고 생성하기</b>를 누른 경우에만 아래와 같이 전송됩니다.</p>
+    <ul>
+      <li><b>전송 대상</b> — 설정 탭에서 선택한 제공자: OpenAI(<code>https://api.openai.com/v1/...</code>) 또는 Google Gemini(<code>https://generativelanguage.googleapis.com/v1beta/...</code>)</li>
+      <li><b>전송 항목</b> — 업체/상품명, 방문/사용 포인트 메모, 필수 키워드, 채널·글자수·말투·업종 설정, 내 말투 학습 샘플(입력한 경우), 가이드로 읽어 둔 페이지 텍스트 요약(최대 3,000자), 생성할 원고 형식 지시문</li>
+      <li><b>인증</b> — 사용자가 직접 발급받아 입력한 본인의 API 키를 브라우저에서 해당 제공자에게 직접 전송합니다. API 키는 개발자에게 전달되지 않습니다.</li>
+      <li><b>제3자 처리</b> — 전송된 데이터의 처리에는 각 제공자의 개인정보처리방침 및 약관이 적용됩니다. (OpenAI Privacy Policy · Google Privacy Policy)</li>
+    </ul>
+    <p class="muted">AI 모드를 사용하지 않거나 API 키를 입력하지 않으면 어떤 내용도 외부로 전송되지 않습니다.</p>
+  </section>
+
+  <section class="doc" id="perms">
+    <h2><span class="num">4</span>요청하는 권한과 사용 목적</h2>
+    <table>
+      <thead><tr><th>권한</th><th>사용 목적</th></tr></thead>
+      <tbody>
+        <tr><td><code>sidePanel</code></td><td>Chrome 사이드 패널에 ReviewPilot 화면을 표시합니다.</td></tr>
+        <tr><td><code>activeTab</code></td><td>사용자가 확장 아이콘을 클릭해 사이드 패널을 연 뒤 <b>현재 페이지 가이드 가져오기</b>·<b>블로그에 바로 넣기</b> 버튼을 눌렀을 때만 현재 탭의 내용을 읽거나 글쓰기 화면에 입력합니다.</td></tr>
+        <tr><td><code>scripting</code></td><td>위 버튼을 누른 순간 현재 탭에서 가이드 읽기 스크립트 또는 스마트에디터 입력 스크립트를 1회 실행합니다.</td></tr>
+        <tr><td><code>storage</code></td><td>마감 보드·히스토리·프리셋·설정·API 키를 <code>chrome.storage.local</code>에 저장합니다.</td></tr>
+        <tr><td><code>host_permissions</code> (<code>https://api.openai.com/*</code>, <code>https://generativelanguage.googleapis.com/*</code>)</td><td>사용자가 AI 고도화 모드를 실행할 때 선택한 AI 제공자 API를 호출합니다. 그 외 어떤 웹사이트에도 상시 접근하지 않으며 <code>&lt;all_urls&gt;</code> 권한을 요청하지 않습니다.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="doc" id="share">
+    <h2><span class="num">5</span>데이터 공유 · 판매 · 광고</h2>
+    <ul>
+      <li>ReviewPilot은 사용자 데이터를 <b>판매·대여·거래하지 않습니다.</b></li>
+      <li>광고 목적의 데이터 사용, 맞춤형 광고, 데이터 브로커·신용평가 목적의 전송이 <b>전혀 없습니다.</b></li>
+      <li>개발자 서버, 분석 도구, 원격 로깅이 없으므로 개발자가 사용자 데이터를 열람할 수 없습니다.</li>
+      <li>사용자가 직접 내보내는 마감 보드 JSON/CSV 백업 파일은 사용자의 기기에 저장되며, 사용자가 선택한 곳에만 공유됩니다.</li>
+      <li>법령에 따른 요구가 있는 경우를 제외하고 제3자에게 데이터를 제공하지 않습니다.</li>
+    </ul>
+  </section>
+
+  <section class="doc" id="delete">
+    <h2><span class="num">6</span>보관 기간과 삭제 방법</h2>
+    <ul>
+      <li>모든 데이터는 사용자가 삭제할 때까지 사용자의 브라우저에만 보관됩니다.</li>
+      <li><b>사이드 패널 → ⚙️ 설정 → 모든 데이터 초기화</b>를 누르면 <code>rp.campaigns</code>, <code>rp.history</code>, <code>rp.presets</code>, <code>rp.state</code>, <code>rp.settings</code>, <code>rp.usage</code>가 즉시 삭제됩니다.</li>
+      <li>Chrome에서 확장 프로그램을 제거하면 해당 확장의 로컬 저장소가 함께 삭제됩니다.</li>
+      <li>히스토리 탭에서 개별 항목을 삭제하거나 <b>전체 삭제</b>할 수 있습니다.</li>
+    </ul>
+  </section>
+
+  <section class="doc" id="limited">
+    <h2><span class="num">7</span>Chrome Web Store Limited Use 고지</h2>
+    <p><b>English:</b> ReviewPilot's use of user data complies with the Chrome Web Store User Data Policy, including the Limited Use requirements. ReviewPilot does not sell user data, does not use or transfer user data for purposes unrelated to its single purpose, and does not use or transfer user data to determine creditworthiness or for lending purposes. The use of information received from Google APIs will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements.</p>
+    <p>ReviewPilot은 Chrome 웹 스토어 사용자 데이터 정책(제한적 사용 요구사항 포함)을 준수합니다. 사용자 데이터를 판매하거나, 단일 목적과 무관한 목적으로 사용·이전하지 않으며, 신용도 평가나 대출 목적으로 사용하지 않습니다.</p>
+  </section>
+
+  <section class="doc" id="en">
+    <h2><span class="num">8</span>Privacy Policy (English Summary)</h2>
+    <p><b>Single purpose:</b> ReviewPilot is a side-panel Chrome extension that helps Korean bloggers manage sponsored-campaign deadlines and draft Blog/Instagram/Shorts review content. It does not collect, transmit, or sell personal data to the developer.</p>
+    <ul>
+      <li><b>Local storage only:</b> campaign board items, draft history (up to 30 items plus pinned items), presets, form state, settings, an optional user-supplied AI API key, and a daily free-trial counter are stored in <code>chrome.storage.local</code> on the user's device.</li>
+      <li><b>Page access on user gesture only:</b> when the user clicks the extension icon (which grants <code>activeTab</code>) and then clicks "Import guide from current page" or "Insert into Naver Blog", the extension reads the active tab or inserts title/body into <code>blog.naver.com</code>. It never reads other tabs or browsing history in the background.</li>
+      <li><b>Optional AI mode:</b> only when the user enters their own OpenAI or Google Gemini API key and runs AI generation, the prompt (product name, notes, keywords, settings, optional writing-style sample, and a short page-context excerpt) is sent directly from the browser to the selected provider. No developer server or proxy exists.</li>
+      <li><b>No ads, analytics, or third-party sharing.</b> Data can be deleted at any time via Settings → Reset all data or by uninstalling the extension.</li>
+      <li><b>Permissions:</b> <code>sidePanel</code> (display UI), <code>activeTab</code> + <code>scripting</code> (one-time guide extraction / editor insertion on user click), <code>storage</code> (local persistence), host permissions for <code>api.openai.com</code> and <code>generativelanguage.googleapis.com</code> (optional AI mode only). No <code>&lt;all_urls&gt;</code> access is requested.</li>
+    </ul>
+  </section>
+
+  <section class="doc" id="contact">
+    <h2><span class="num">9</span>변경 고지 및 문의</h2>
+    <p>이 방침이 변경되면 확장 프로그램 버전 업데이트와 함께 이 페이지에 게시합니다. 개인정보 처리에 관한 문의는 GitHub 저장소 이슈로 남겨 주세요.</p>
+    <p><a href="https://github.com/WaraGe/ReviewPilot/issues" target="_blank" rel="noopener">github.com/WaraGe/ReviewPilot/issues</a></p>
+  </section>
+
+  <footer>
+    © 2026 ReviewPilot (리뷰파일럿) v0.4.0 · <a href="guide.html">사용 설명서</a> · <a href="https://github.com/WaraGe/ReviewPilot">GitHub 저장소</a><br>
+    이 페이지는 외부 스크립트·추적 도구를 사용하지 않습니다.
+  </footer>
+</div>
+</body>
+</html>

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ReviewPilot (리뷰파일럿) — styles.css  v0.2.0
+   ReviewPilot (리뷰파일럿) — styles.css  v0.4.0
    라이트/다크 대응 · 사이드 패널(320~520px)에 최적화된 컴팩트 UI
    ========================================================================== */
 
@@ -365,6 +365,37 @@ textarea:focus,
   white-space: nowrap;
 }
 .tag-chip-more { background: var(--bg-soft); color: var(--text-muted); }
+
+/* 연관 서브 키워드 추천 (v0.4.0) */
+.subkw-box { margin-top: 8px; padding: 8px; border-radius: var(--radius-sm); background: var(--bg-soft); border: 1px dashed var(--border-strong); }
+.subkw-box .help { margin-top: 6px; }
+.subkw-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.subkw-chips:empty { display: none; }
+.subkw-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 9px;
+  border-radius: 99px;
+  border: 1px solid var(--accent);
+  background: var(--bg-elev);
+  color: var(--accent-text);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1.3;
+  transition: background 0.12s, color 0.12s, transform 0.08s;
+}
+.subkw-chip:hover:not(:disabled) { background: var(--accent-soft); }
+.subkw-chip:active:not(:disabled) { transform: scale(0.97); }
+.subkw-chip.added,
+.subkw-chip:disabled {
+  border-color: var(--border-strong);
+  background: var(--ok-soft);
+  color: var(--ok);
+  cursor: default;
+  opacity: 1;
+}
 
 /* 세그먼트 컨트롤 */
 .segmented {
@@ -767,6 +798,34 @@ a.btn:hover { text-decoration: none; }
 .section-desc { margin: 2px 0 0; font-size: 11.5px; color: var(--text-muted); }
 
 .history-list { display: flex; flex-direction: column; gap: 8px; }
+.history-tools { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.history-search {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 12.5px;
+  font-family: inherit;
+}
+.history-search:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.history-pin-filter { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; color: var(--text-muted); cursor: pointer; user-select: none; }
+.history-pin-filter input { accent-color: var(--accent); margin: 0; }
+.history-pin {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1;
+  color: var(--text-faint);
+}
+.history-pin.pinned { color: #d97706; background: var(--warn-soft); border-color: var(--warn-bar); }
+.history-item.pinned { border-color: var(--warn-bar); }
+.chip-pin { background: var(--warn-soft); color: var(--warn); }
+.guide-source .guide-meta { display: block; margin-top: 3px; color: var(--accent-text); font-weight: 700; }
 .history-item {
   background: var(--bg-elev);
   border: 1px solid var(--border);

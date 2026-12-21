@@ -84,6 +84,11 @@
             <label for="keywords">필수 키워드 <span class="opt">쉼표(,)로 구분</span></label>
             <input id="keywords" name="keywords" type="text" placeholder="예) 강남 파스타, 성수 맛집, 데이트 추천" maxlength="200">
             <div id="keywordPreview" class="tag-preview" aria-live="polite"></div>
+            <div class="subkw-box">
+              <button id="subKeywordBtn" class="btn btn-soft btn-sm btn-block" type="button">✨ 연관 서브 키워드 추천</button>
+              <div id="subKeywordChips" class="subkw-chips" aria-live="polite"></div>
+              <p class="help" id="subKeywordHelp">업체/상품명이나 필수 키워드를 입력한 뒤 버튼을 누르면 검색 유입용 롱테일 키워드 5개를 만들어요. 칩을 누르면 필수 키워드에 바로 추가됩니다.</p>
+            </div>
           </div>
 
           <div class="field">
@@ -373,11 +378,20 @@
       <div class="section-head">
         <div>
           <h3 class="section-title">최근 원고</h3>
-          <p class="section-desc">최근 10개까지 이 브라우저에 저장돼요.</p>
+          <p class="section-desc">최근 30개까지 저장되고, ★ 고정한 원고는 오래돼도 남아요.</p>
         </div>
         <button id="clearHistoryBtn" class="btn btn-ghost btn-sm" type="button">전체 삭제</button>
       </div>
+      <div class="history-tools">
+        <input id="historySearch" class="history-search" type="search" maxlength="60" placeholder="🔍 업체명·제목·키워드·본문 검색" aria-label="히스토리 검색" autocomplete="off">
+        <label class="history-pin-filter"><input id="historyPinnedOnly" type="checkbox"> ★ 고정만 보기</label>
+      </div>
       <div id="historyList" class="history-list"></div>
+      <div id="historyNoMatch" class="empty-state hidden">
+        <div class="empty-emoji" aria-hidden="true">🔍</div>
+        <p class="empty-title">조건에 맞는 원고가 없어요</p>
+        <p class="empty-desc">검색어를 바꾸거나 ★ 고정만 보기를 해제해 보세요.</p>
+      </div>
       <div id="historyEmpty" class="empty-state">
         <div class="empty-emoji" aria-hidden="true">🕘</div>
         <p class="empty-title">아직 저장된 원고가 없어요</p>
@@ -388,15 +402,16 @@
     <!-- ===================== 사용법 탭 ===================== -->
     <section id="tab-guide" class="tab-panel" role="tabpanel" aria-label="사용법">
       <div class="card guide-intro">
-        <h3 class="card-title">📘 ReviewPilot v0.3.0 사용법</h3>
-        <p class="help">마감 보드로 체험단 일정을 관리하고, 원고 생성기로 블로그·인스타·쇼츠 원고를 10초 만에 완성해 보세요. v0.3.0부터 스마트에디터 서식 복사·바로 넣기, 공정위 스마트 검수기, 업종 프리셋·내 말투 학습, 보드 JSON/CSV 백업을 지원합니다.</p>
+        <h3 class="card-title">📘 ReviewPilot v0.4.0 사용법</h3>
+        <p class="help">마감 보드로 체험단 일정을 관리하고, 원고 생성기로 블로그·인스타·쇼츠 원고를 10초 만에 완성해 보세요. v0.4.0에서는 가이드 자동 감지(마감일·제공 가치·키워드), 연관 서브 키워드 추천, 히스토리 검색·고정을 지원합니다.</p>
         <a class="btn btn-soft btn-block" href="guide.html" target="_blank" rel="noopener">📖 자세한 전체 가이드 열기</a>
+        <a class="btn btn-ghost btn-sm btn-block" href="privacy.html" target="_blank" rel="noopener">🔒 개인정보처리방침 · 데이터 사용 고지</a>
       </div>
 
       <details class="card guide-acc" open>
         <summary><span class="guide-step">1</span> 크롬에 설치하기</summary>
         <ol class="guide-list">
-          <li>GitHub 릴리스에서 <b>review-pilot-v0.3.0.zip</b>을 내려받아 <b>새 폴더 하나</b>에 압축을 풉니다. (<code>manifest.json</code>이 폴더 바로 안에 있어야 해요)</li>
+          <li>GitHub 릴리스에서 <b>review-pilot-v0.4.0.zip</b>을 내려받아 <b>새 폴더 하나</b>에 압축을 풉니다. (<code>manifest.json</code>이 폴더 바로 안에 있어야 해요)</li>
           <li>Chrome 주소창에 <code>chrome://extensions</code>를 입력해 이동합니다.</li>
           <li>오른쪽 위 <b>개발자 모드</b>를 켭니다.</li>
           <li>왼쪽 위 <b>압축해제된 확장 프로그램 로드</b>를 누르고, 압축을 푼 폴더를 선택합니다.</li>
@@ -407,9 +422,9 @@
       <details class="card guide-acc">
         <summary><span class="guide-step">2</span> 체험단 공고 → 가이드 가져오기 → 보드에 저장</summary>
         <ol class="guide-list">
-          <li>레뷰·강남맛집·디너의여왕 같은 <b>체험단 공고 페이지</b>를 엽니다.</li>
-          <li>툴바의 ReviewPilot 아이콘을 눌러 사이드 패널을 연 뒤 <b>📋 현재 페이지 가이드 가져오기</b>를 누릅니다. 업체명·필수 키워드·제공 내역이 자동으로 채워져요.</li>
-          <li>내용을 확인하고 <b>🗂️ 보드에 저장</b>을 누르면 <b>마감 보드</b> 탭에 캠페인이 기록돼요.</li>
+          <li>레뷰·강남맛집·디너의여왕·서울오빠·미블 같은 <b>체험단 공고 페이지</b>를 엽니다.</li>
+          <li>툴바의 ReviewPilot 아이콘을 눌러 사이드 패널을 연 뒤 <b>📋 현재 페이지 가이드 가져오기</b>를 누릅니다. 업체명·필수 키워드·제공 내역이 자동으로 채워지고, 페이지에 <b>리뷰/콘텐츠 등록 기간</b>이 있으면 <b>마감일</b>과 <b>제공 가치(원)</b>까지 읽어 둡니다.</li>
+          <li>내용을 확인하고 <b>🗂️ 보드에 저장</b>을 누르면 <b>마감 보드</b> 탭에 캠페인이 기록돼요. 감지된 마감일·제공 가치가 함께 저장됩니다.</li>
           <li><b>🗂️ 마감 보드</b> 탭에서 마감일·채널·체험단 사이트·제공 가치를 입력하거나 수정합니다. 마감이 가까운 순서대로 자동 정렬되고, <b>작성 전 / 완료</b> 필터로 볼 수 있어요.</li>
         </ol>
       </details>
@@ -430,12 +445,22 @@
           <li>각 결과 카드 오른쪽 위 <b>복사</b> 버튼으로 블로그 본문, 제목, 해시태그, 인스타 캡션, 쇼츠 대본을 한 번에 복사해 붙여넣습니다.</li>
           <li>활성 캠페인이 있는 상태에서 복사하면 알림 배너에 <b>완료로 표시</b> 버튼이 떠요. 누르면 마감 보드의 해당 캠페인이 <b>완료</b>로 바뀝니다.</li>
           <li>활성 캠페인 바의 <b>✅ 완료 처리</b> 버튼이나 마감 보드 목록의 체크박스로도 언제든 완료/해제할 수 있어요.</li>
-          <li>최근 원고는 <b>🕘 히스토리</b> 탭에 10개까지 자동 저장되고, <b>불러오기</b>로 다시 열 수 있어요.</li>
+          <li>최근 원고는 <b>🕘 히스토리</b> 탭에 30개까지 자동 저장되고, ★를 누르면 오래돼도 유지되는 <b>고정</b>이 돼요. 검색창에서 업체명·제목·키워드로 찾고 <b>불러오기</b>로 다시 열 수 있어요.</li>
         </ol>
       </details>
 
       <details class="card guide-acc">
-        <summary><span class="guide-step">5</span> v0.3.0 스마트에디터 서식 복사 · 바로 넣기 · 공정위 검수기</summary>
+        <summary><span class="guide-step">5</span> v0.4.0 가이드 스마트 감지 · 연관 서브 키워드 · 히스토리 검색·고정</summary>
+        <ol class="guide-list">
+          <li><b>가이드 스마트 감지</b> — 레뷰·강남맛집·디너의여왕·서울오빠·미블 상세 페이지에서 <b>리뷰/콘텐츠 등록 기간</b>을 읽어 <b>마감일</b>을, <b>제공 내역</b>의 금액(예: 2만원 식사권 → 20,000원)을 <b>제공 가치</b>로 읽어 둡니다. 가이드 카드에 “🗓️ 마감 2026-12-22 · 💰 제공 가치 20,000원”처럼 표시되고 <b>보드에 저장</b> 시 함께 기록돼요.</li>
+          <li><b>연관 서브 키워드 추천</b> — 작성 탭의 필수 키워드 아래 <b>✨ 연관 서브 키워드 추천</b> 버튼을 누르면 업체/키워드 + 업종에 맞는 롱테일 키워드 5개(예: <code>강남 파스타 주차</code>, <code>강남 파스타 후기</code>, <code>강남 파스타 메뉴 추천</code>, <code>강남 파스타 솔직후기</code>, <code>강남 파스타 재방문</code>)를 만들어요. 칩을 누르면 필수 키워드에 바로 추가됩니다.</li>
+          <li><b>히스토리 검색 · 고정</b> — 히스토리 탭 상단 검색창에서 업체명·제목·키워드·본문으로 원고를 찾고, <b>☆</b>를 눌러 <b>★ 고정</b>하면 30개가 넘어도 삭제되지 않고 맨 위에 남아요. <b>★ 고정만 보기</b>로 고정한 원고만 모아 볼 수 있어요.</li>
+          <li><b>스마트에디터 바로 넣기 개선</b> — <code>iframe#mainFrame</code>·<code>.se-title-text</code>·<code>.se-component-content</code> 구조를 더 넓게 탐지하고, 서식 삽입이 막히면 직접 삽입으로 대체하며 화면에 맞는 안내를 보여 줍니다.</li>
+        </ol>
+      </details>
+
+      <details class="card guide-acc">
+        <summary><span class="guide-step">6</span> v0.3.0 스마트에디터 서식 복사 · 바로 넣기 · 공정위 검수기</summary>
         <ol class="guide-list">
           <li>결과 탭의 블로그 본문 카드에서 <b>서식 복사</b>를 누르면 소제목(<code>&lt;h3&gt;</code>)·굵게·인용구·사진 슬롯 서식을 유지한 HTML이 클립보드에 복사됩니다. 네이버 블로그 스마트에디터 ONE에서 그대로 <b>Ctrl+V</b>하면 줄바꿈과 문단이 칠해지지 않아요.</li>
           <li>네이버 블로그 글쓰기 탭을 열어 두고 <b>📝 블로그에 바로 넣기</b>를 누르면 제목과 본문을 열려 있는 에디터에 바로 입력합니다. (에디터 구조를 찾지 못하면 서식 복사 후 Ctrl+V로 붙여넣으세요.)</li>
@@ -446,7 +471,7 @@
       </details>
 
       <details class="card guide-acc">
-        <summary><span class="guide-step">6</span> OpenAI / Gemini API 키 입력 (AI 고도화 모드)</summary>
+        <summary><span class="guide-step">7</span> OpenAI / Gemini API 키 입력 (AI 고도화 모드)</summary>
         <ol class="guide-list">
           <li><b>무료 로컬 모드</b>는 API 키 없이 무제한·즉시 동작하고 네트워크 통신을 하지 않아요. <b>AI 고도화 모드</b>는 내 API 키로 더 자연스러운 맞춤 원고를 만들며, 하루 3회 무료 체험할 수 있어요.</li>
           <li><b>OpenAI</b>: <code>platform.openai.com</code> → API keys → Create new secret key → <code>sk-...</code> 복사. 기본 모델 <code>gpt-4o-mini</code>.</li>
@@ -538,14 +563,15 @@
           <li>우선 지원(이메일) · 팀/멀티 프로필</li>
         </ul>
         <div class="pro-price">월 <b>₩9,900</b> <span>연 결제 시 월 ₩5,900</span></div>
-        <p class="help">결제 연동 전 미리보기 카드예요. v0.3.0의 새 기능(서식 복사·바로 넣기·스마트 검수기·프리셋·백업)은 지금 모두 무료로 쓸 수 있어요.</p>
+        <p class="help">결제 연동 전 미리보기 카드예요. v0.4.0의 새 기능(가이드 스마트 감지·서브 키워드 추천·히스토리 검색·고정)과 v0.3.0 기능(서식 복사·바로 넣기·스마트 검수기·프리셋·백업)은 지금 모두 무료로 쓸 수 있어요.</p>
       </section>
 
       <section class="card settings-card">
         <h3 class="card-title">정보</h3>
-        <div class="about-row"><span>버전</span><b id="appVersion">v0.3.0</b></div>
+        <div class="about-row"><span>버전</span><b id="appVersion">v0.4.0</b></div>
         <div class="about-row"><span>데이터 저장</span><b>이 브라우저에만 (chrome.storage.local)</b></div>
         <a class="btn btn-ghost btn-sm btn-block" href="guide.html" target="_blank" rel="noopener">📘 사용법 가이드 열기</a>
+        <a class="btn btn-ghost btn-sm btn-block" href="privacy.html" target="_blank" rel="noopener">🔒 개인정보처리방침 · 데이터 사용 고지</a>
         <button id="resetAllBtn" class="btn btn-ghost btn-sm btn-block" type="button">모든 데이터 초기화</button>
       </section>
     </section>

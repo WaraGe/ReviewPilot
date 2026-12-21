@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "ReviewPilot 리뷰파일럿 — 체험단·블로그·쇼츠 원고 생성기",
   "short_name": "ReviewPilot",
-  "version": "0.3.0",
-  "description": "체험단 마감 보드와 네이버 블로그·인스타그램·유튜브 쇼츠 원고 생성기를 하나로 합친 사이드패널 확장 프로그램입니다. 스마트에디터 ONE 서식 복사·바로 넣기, 공정위 표기 스마트 검수, 업종·말투 프리셋, 마감 보드 JSON/CSV 백업까지 지원합니다.",
+  "version": "0.4.0",
+  "description": "체험단 마감 보드와 네이버 블로그·인스타·쇼츠 원고 생성 사이드패널. 가이드 자동 감지(마감일·제공 가치), 서브 키워드 추천, 스마트에디터 바로 넣기, 공정위 표기 검수까지.",
   "minimum_chrome_version": "114",
   "permissions": [
     "sidePanel",
