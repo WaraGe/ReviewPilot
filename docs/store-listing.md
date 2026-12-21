@@ -1,8 +1,8 @@
-# ReviewPilot v0.5.0 — Chrome Web Store 제출 키트 (Submission Kit)
+# ReviewPilot v1.0.0 — Chrome Web Store 제출 키트 (Submission Kit)
 
 > 이 문서는 **Chrome Web Store Developer Dashboard**의 각 입력 칸에 그대로 붙여넣을 수 있도록
 > 단일 목적 선언 · 권한 사유 · 개인정보/데이터 사용 고지 · 한국어/영어 스토어 문구 · 에셋 목록을 정리한 것입니다.
-> 모든 내용은 `manifest.json`(v0.5.0) 및 `privacy.html`과 일치합니다.
+> 모든 내용은 `manifest.json`(v1.0.0) 및 `privacy.html`과 일치합니다.
 
 ---
 
@@ -12,14 +12,15 @@
 |---|---|
 | **이름 (Name)** | `ReviewPilot 리뷰파일럿 — 체험단·블로그·쇼츠 원고 생성기` |
 | **짧은 이름 (Short name)** | `ReviewPilot` |
-| **버전 (Version)** | `0.5.0` |
+| **버전 (Version)** | `1.0.0` |
+| **출시 구분** | `v1.0.0` 정식 출시 (Chrome Web Store 제출 준비 완료) — v0.5.0 기능 + 스토어 스크린샷 4종·제출 키트 |
 | **매니페스트** | Manifest V3 · `minimum_chrome_version` 114 |
 | **카테고리 (권장)** | 생산성(Productivity) — 도구(Tools) |
 | **언어** | 한국어 (기본) · English (보조) |
 | **웹사이트 / 저장소** | https://github.com/WaraGe/ReviewPilot |
-| **개인정보처리방침 URL** | `https://warage.github.io/ReviewPilot/privacy.html` *(GitHub Pages `main` / `docs` 배포 후)* — 저장소 원본: `privacy.html`, `docs/privacy.html` · ※ 2026-12-21 기준 GitHub Pages가 아직 활성화되지 않았습니다(HTTP 404). CWS 제출 전 저장소 **Settings → Pages → Branch: `main` / `/docs`** 를 켜고 URL 접속을 확인하세요. |
+| **개인정보처리방침 URL** | `https://warage.github.io/ReviewPilot/privacy.html` *(GitHub Pages `main` / `docs` 배포 후)* — 저장소 원본: `privacy.html`, `docs/privacy.html` · ※ 2026-12-22 기준 GitHub Pages가 아직 활성화되지 않았습니다(HTTP 404 · API 활성화 POST 403). CWS 제출 전 저장소 **Settings → Pages → Branch: `main` / `/docs`** 를 켜고 URL 접속을 확인하세요. |
 | **지원 이슈** | https://github.com/WaraGe/ReviewPilot/issues |
-| **업로드 파일** | `review-pilot-v0.5.0.zip` (`manifest.json`이 zip 루트, `docs/`·`tmp/` 제외) |
+| **업로드 파일** | `review-pilot-v1.0.0.zip` (`manifest.json`이 zip 루트, `docs/`·`tmp/` 제외) |
 | **요금 / 수익화** | 무료. 광고·인앱 결제·구독 없음 (설정 탭의 PRO 카드는 출시 예정 안내) |
 | **원격 코드 (Remote code)** | **사용 안 함 (No)** — 모든 JS/CSS/HTML은 패키지에 포함. CDN·외부 스크립트·eval 없음 |
 
@@ -244,26 +245,30 @@ Requires Chrome 114+ · Manifest V3 · No external dependencies.
 | 작은 프로모션 타일 | 440×280 PNG | `docs/promo/promo-440x280.png` | Dashboard → Additional fields → Small promo tile |
 | 큰 프로모션 타일 (스크린샷 겸용) | 1280×800 PNG | `docs/promo/promo-1280x800.png` | Screenshots 섹션(최대 5장) 및 Large promo tile |
 | 개인정보처리방침 페이지 | HTML | `privacy.html` (확장 내) / `docs/privacy.html` (GitHub Pages) | CWS Privacy policy URL 필수 |
-| 추가 스크린샷(권장) | 1280×800 PNG | *(선택)* 실제 사이드 패널 화면 캡처 3~4장 | 마감 보드 · 가이드 가져오기 · 원고 결과 체크리스트 · 히스토리 검색/고정 |
+| 스크린샷 1 — 원고 생성·가이드 감지 | 1280×800 PNG (24-bit RGB) | `docs/screenshots/screenshot-1-writer.png` | 원고 생성 + 스마트에디터 ONE 서식 복사/바로 넣기 + 가이드 자동 감지 |
+| 스크린샷 2 — SEO·공정위 검수 | 1280×800 PNG (24-bit RGB) | `docs/screenshots/screenshot-2-seo.png` | 실시간 SEO·저품질 방지 진단 + 공정위 스마트 검수기 |
+| 스크린샷 3 — 공정위 표기 배너 | 1280×800 PNG (24-bit RGB) | `docs/screenshots/screenshot-3-banner.png` | 공정위 표기 배너·문구 생성기 (PNG/SVG 저장) |
+| 스크린샷 4 — 마감 보드·D-Day·ICS | 1280×800 PNG (24-bit RGB) | `docs/screenshots/screenshot-4-board.png` | 체험단 마감 보드 + D-Day 배지 + ICS 캘린더 내보내기 |
 
-> `docs/promo/` 이미지들은 **확장 `.zip`에 포함하지 않습니다.** (스토어 업로드용이며 GitHub 저장소 `docs/`에만 커밋)
+> `docs/promo/`·`docs/screenshots/` 이미지들은 **확장 `.zip`에 포함하지 않습니다.** (스토어 업로드용이며 GitHub 저장소 `docs/`에만 커밋)
 
-**프로모션 타일 다시 만들기**: `python3 tmp/make_promo.py` (PIL · Noto Sans CJK KR 사용, 스크립트는 작업 워크스페이스 `tmp/`에만 보관)
+**프로모션 타일 다시 만들기**: `python3 tmp/make_promo.py` · **스토어 스크린샷 4종 다시 만들기**: `python3 tmp/make_screenshots.py` (PIL · Noto Sans CJK KR 사용, 스크립트는 작업 워크스페이스 `tmp/`에만 보관)
 
 ---
 
 ## 6. 제출 전 체크리스트
 
-- [x] `manifest.json` version `0.5.0`, description 132자 이내 (92자) · CSP `extension_pages` 명시
+- [x] `manifest.json` version `1.0.0`, description 132자 이내 (92자) · CSP `extension_pages` 명시
 - [x] `manifest.json`이 zip 루트에 위치, `docs/`·`tmp/` 제외
 - [x] `privacy.html` 작성 (한국어 + English · 데이터 표 · 권한 표 · Limited Use 문구) 및 `guide.html`·`docs/index.html`·`README.md`·사이드 패널에서 링크
 - [x] `docs/privacy.html` GitHub Pages용 사본
 - [x] 단일 목적·권한 사유 문서 (`docs/store-listing.md`)
 - [x] 프로모션 타일 440×280 / 1280×800 PNG
+- [x] 스토어 스크린샷 4종 (1280×800 · 24-bit RGB PNG · 알파 없음) — `docs/screenshots/`
 - [x] 원격 코드 없음 · `<all_urls>` 없음 · `eval`/동적 스크립트 로딩 없음
-- [ ] GitHub Pages 활성화 (`Settings → Pages → Branch: main / docs`) 후 개인정보처리방침 URL 접속 확인
-- [ ] Dashboard에 `review-pilot-v0.5.0.zip` 업로드 → 스토어 등록정보·권한 사유·데이터 사용 고지 입력 → 심사 제출
-- [ ] (선택) 실제 사이드 패널 스크린샷 3~4장 1280×800 촬영 후 추가
+- [ ] GitHub Pages 활성화 (`Settings → Pages → Branch: main / docs`) 후 개인정보처리방침 URL 접속 확인 — API POST는 403(권한 없음), 저장소 화면에서 1회 수동 활성화 필요
+- [ ] Dashboard에 `review-pilot-v1.0.0.zip` 업로드 → 스토어 등록정보·권한 사유·데이터 사용 고지 입력(스크린샷 4종 `docs/screenshots/` 업로드) → 심사 제출
+- [x] 스토어 스크린샷 4종 1280×800 24-bit RGB PNG 준비 완료 (`docs/screenshots/screenshot-1-writer.png` ~ `screenshot-4-board.png`)
 
 ---
 

@@ -61,7 +61,7 @@
     <div>
       <h1>ReviewPilot 개인정보처리방침<br>Privacy Policy &amp; Data Disclosure</h1>
       <p>리뷰파일럿 — 체험단 마감 보드 · 스마트에디터 원고 생성기 Chrome 확장 프로그램</p>
-      <span class="ver">v0.5.0 · 시행일 2026-12-22</span>
+      <span class="ver">v1.0.0 · 시행일 2026-12-22</span>
     </div>
   </header>
 
@@ -87,6 +87,7 @@
       <li><b>선택적 AI 모드</b> — 사용자가 직접 API 키를 넣고 <b>AI 고도화</b> 모드를 실행한 경우에만, 입력 내용이 선택한 AI 제공자(OpenAI 또는 Google Gemini) API로 전송됩니다. 이때 전송 주체는 사용자 본인이며, 개발자는 중간 서버를 운영하지 않습니다.</li>
       <li><b>광고·분석 도구 없음</b> — 광고 SDK, 트래킹 픽셀, 사용 통계 수집이 없습니다.</li>
       <li><b>배너·ICS·배지도 로컬 전용 (v0.5.0)</b> — 공정위 표기 배너 이미지(PNG/SVG)와 캘린더 ICS 파일은 사용자의 브라우저 안에서만 생성되어 내려받기 폴더에 저장되며, 어디에도 전송되지 않습니다. 확장 아이콘의 <b>D-Day 배지</b>는 <code>chrome.action</code> API로 로컬 마감 보드 데이터만 읽어 표시합니다(추가 권한 없음).</li>
+      <li><b>v1.0.0 정식 출시</b> — v1.0.0에서도 새로 요청하는 권한이나 추가로 수집하는 데이터가 없습니다. 기존 로컬 저장·선택적 AI 전송 구조가 그대로 유지됩니다.</li>
     </ul>
   </section>
 
@@ -172,6 +173,7 @@
       <li><b>Local-only v0.5.0 tools:</b> the compliance disclosure banner (PNG/SVG), calendar ICS export, and the action-icon D-Day badge are generated locally in the browser; nothing is uploaded. The badge uses the <code>chrome.action</code> API without any additional permission.</li>
       <li><b>No ads, analytics, or third-party sharing.</b> Data can be deleted at any time via Settings → Reset all data or by uninstalling the extension.</li>
       <li><b>Permissions:</b> <code>sidePanel</code> (display UI), <code>activeTab</code> + <code>scripting</code> (one-time guide extraction / editor insertion on user click), <code>storage</code> (local persistence), host permissions for <code>api.openai.com</code> and <code>generativelanguage.googleapis.com</code> (optional AI mode only). No <code>&lt;all_urls&gt;</code> access is requested.</li>
+      <li><b>v1.0.0 release:</b> no new permissions or data collection are introduced in v1.0.0; the same local-only storage and optional, user-initiated AI transmission apply.</li>
     </ul>
   </section>
 
@@ -182,7 +184,7 @@
   </section>
 
   <footer>
-    © 2026 ReviewPilot (리뷰파일럿) v0.5.0 · <a href="index.html">소개 · 사용 안내</a> · <a href="https://github.com/WaraGe/ReviewPilot">GitHub 저장소</a><br>
+    © 2026 ReviewPilot (리뷰파일럿) v1.0.0 · <a href="index.html">소개 · 사용 안내</a> · <a href="https://github.com/WaraGe/ReviewPilot">GitHub 저장소</a><br>
     이 페이지는 외부 스크립트·추적 도구를 사용하지 않습니다.
   </footer>
 </div>

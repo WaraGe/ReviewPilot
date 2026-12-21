@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "ReviewPilot 리뷰파일럿 — 체험단·블로그·쇼츠 원고 생성기",
   "short_name": "ReviewPilot",
-  "version": "0.5.0",
+  "version": "1.0.0",
   "description": "체험단 마감 보드와 네이버 블로그·인스타·쇼츠 원고 생성 사이드패널. 가이드 자동 감지, SEO·저품질 진단, 공정위 표기 배너, D-Day 배지, ICS 내보내기.",
   "minimum_chrome_version": "114",
   "content_security_policy": {

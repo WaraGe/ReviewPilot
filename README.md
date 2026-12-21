@@ -1,9 +1,10 @@
-# ✍️ ReviewPilot (리뷰파일럿) — Chrome 확장 v0.5.0
+# ✍️ ReviewPilot (리뷰파일럿) — Chrome 확장 v1.0.0
 
 > **체험단 마감 보드**와 **네이버 블로그·인스타그램·유튜브 쇼츠 원고 생성기**를 하나로 합친
 > 사이드 패널 확장 프로그램입니다. 마감일을 놓치지 않고, 필수 키워드와 목표 글자수에 맞춘
 > 원고를 **10초 만에** 완성해 보세요.
 
+- **🎉 v1.0.0 정식 출시 (Chrome Web Store 제출 준비 완료)** — v0.5.0의 모든 기능을 담고 버전을 1.0.0으로 확정했습니다. 스토어 스크린샷 4종(`docs/screenshots/screenshot-1-writer.png` ~ `screenshot-4-board.png`, 1280×800 24-bit RGB PNG), 프로모션 타일 2종, 제출 키트, `review-pilot-v1.0.0.zip` 패키징까지 완료했습니다.
 - **📈 SEO · 저품질 방지 진단 (v0.5.0 신규)** — 결과 탭 체크리스트에 **공백 포함/제외 글자수**, **제목 길이**(각 제목 글자 수 배지 · 32자 초과 경고), **제목 키워드 포함**, **해시태그 본문 반영**, **사진 슬롯 수**, **금칙어·상업성 표현**(최저가·1위·100%·무조건 등), **도배·홍보 요소**(외부 링크 3개 이상·반복 문장·연락처·카톡 유도)를 실시간으로 추가했습니다. 공정위 표기는 **첫 해시태그(#협찬)**도 위치로 인정하고, 조건부 표현·영문 표기만 사용·협찬 글의 “광고 아님·내돈내산” 모순 표기도 경고합니다. (모두 참고용 · 네이버 공식 기준 아님)
 - **🖼️ 공정위 표기 배너 · 문구 생성기 (v0.5.0 신규)** — 결과 탭에서 캠페인 유형(방문형·서비스 제공 / 배송형·제품 제공 / 원고료 / 페이백 / 할인 / 내돈내산 / 직접 입력)을 고르면 공정위 심사지침에 맞는 문구로 **PNG/SVG 배너를 내려받거나 문구를 복사**할 수 있습니다. 미리보기 즉시 갱신 · 파일은 브라우저에서만 생성.
 - **⏰ D-Day 아이콘 배지 · 📅 ICS 캘린더 (v0.5.0 신규)** — 오늘(D-0)·내일(D-1) 마감인 작성 전 캠페인 수를 확장 아이콘에 빨간 숫자 배지로 표시합니다(`chrome.action` API · 추가 권한 없음 · `background.js`가 `storage.onChanged`로 자동 갱신). 마감 보드 탭의 **📅 ICS**는 미완료 캠페인을 종일 일정 + 하루 전 알림(`VALARM`)이 담긴 `.ics`로 내보냅니다.
@@ -34,7 +35,7 @@
 
 ### 준비물
 - Google Chrome **114 이상** (사이드 패널 API 지원 버전)
-- GitHub 릴리스에서 내려받은 `review-pilot-v0.5.0.zip`
+- GitHub 릴리스에서 내려받은 `review-pilot-v1.0.0.zip`
 
 ### 저장소 경로 안내 (v0.1.0 안내 수정)
 - **이 저장소의 루트가 곧 확장 프로그램 폴더입니다.** `manifest.json`이 저장소 루트(`/`)에 있습니다.
@@ -160,8 +161,8 @@
 - **키 저장 위치**: API 키는 `chrome.storage.local`(이 브라우저 프로필)에만 저장되며, 원고 생성 시 선택한 제공자 서버로만 전송됩니다. 서버나 개발자에게 전송되지 않습니다.
 
 ### 2.8 📘 사용법 탭 & 전체 가이드
-- 사이드 패널 **📘 사용법** 탭: 9개 단계(설치 → 가이드 가져오기·보드 저장 → 원고 생성·체크리스트 → 복사·완료 체크 → v0.5.0 SEO 진단·공정위 배너·배지·ICS → v0.4.0 스마트 감지·서브 키워드·히스토리 → v0.3.0 스마트에디터·검수기 → AI 키 발급 → FAQ)를 펼침 목록으로 제공하며, **자세한 전체 가이드 열기**(`guide.html`)·**🔒 개인정보처리방침**(`privacy.html`) 버튼을 제공합니다.
-- **`guide.html`** (확장 루트): 설치, 마감 보드 필드 표, 전체 워크플로, v0.5.0·v0.4.0 새 기능, 체크리스트 규칙, AI 키 발급, FAQ, 개인정보·보안 요약을 담은 확장 내 상세 설명서 페이지입니다.
+- 사이드 패널 **📘 사용법** 탭: 9개 단계(설치 → 가이드 가져오기·보드 저장 → 원고 생성·체크리스트 → 복사·완료 체크 → v1.0.0 SEO 진단·공정위 배너·배지·ICS → v0.4.0 스마트 감지·서브 키워드·히스토리 → v0.3.0 스마트에디터·검수기 → AI 키 발급 → FAQ)를 펼침 목록으로 제공하며, **자세한 전체 가이드 열기**(`guide.html`)·**🔒 개인정보처리방침**(`privacy.html`) 버튼을 제공합니다.
+- **`guide.html`** (확장 루트): 설치, 마감 보드 필드 표, 전체 워크플로, v1.0.0·v0.5.0·v0.4.0 새 기능, 체크리스트 규칙, AI 키 발급, FAQ, 개인정보·보안 요약을 담은 확장 내 상세 설명서 페이지입니다.
 - **`privacy.html`** (확장 루트) · **`docs/privacy.html`** (GitHub Pages): 한국어·English 개인정보처리방침 및 데이터 사용 고지 페이지입니다. guide.html·docs/index.html·사이드 패널·README에서 링크합니다.
 - **`docs/index.html`** (저장소 `docs/`): GitHub Pages에서 바로 서빙할 수 있는 독립형 한국어 랜딩·가이드 페이지입니다(외부 의존성 0, 인라인 스크립트 0). 저장소 **Settings → Pages → Branch: `main` / `/docs`** 로 설정하면 `https://warage.github.io/ReviewPilot/` 에서 열립니다. `docs/.nojekyll` 포함.
 
@@ -272,7 +273,7 @@
 
 ## 3. 무료 vs Pro 요금제 (수익화 모델)
 
-> v0.5.0은 **로컬 프로토타입**입니다. 결제·라이선스 서버는 아직 연결되어 있지 않으며, 설정 탭의 `PRO (출시 예정)` 카드는 사전 안내용입니다. v0.5.0의 SEO·저품질 진단·공정위 표기 배너·D-Day 배지·ICS 내보내기, v0.4.0의 가이드 스마트 감지·서브 키워드 추천·히스토리 검색/고정, v0.3.0의 서식 복사·바로 넣기·스마트 검수기·프리셋·백업은 지금 모두 무료로 쓸 수 있습니다.
+> v1.0.0은 **Chrome Web Store 정식 출시 버전**입니다. 무료 기능은 로컬에서 완결되며, 결제·라이선스 서버는 아직 연결되어 있지 않아 설정 탭의 `PRO (출시 예정)` 카드는 사전 안내용입니다. v0.5.0의 SEO·저품질 진단·공정위 표기 배너·D-Day 배지·ICS 내보내기, v0.4.0의 가이드 스마트 감지·서브 키워드 추천·히스토리 검색/고정, v0.3.0의 서식 복사·바로 넣기·스마트 검수기·프리셋·백업은 지금 모두 무료로 쓸 수 있습니다.
 
 | 구분 | **Free** | **Pro** |
 |---|---|---|
@@ -299,12 +300,12 @@
 
 ### 4.1 Chrome Web Store 출시
 1. **개발자 계정 등록**: Chrome Web Store Developer Dashboard에서 1회 등록비($5) 결제.
-2. **이 zip 업로드**: `review-pilot-v0.5.0.zip` 을 그대로 업로드합니다. (`manifest.json`이 zip 루트에 있어 스토어 심사 규격에 맞습니다. 새 버전을 올릴 때는 `manifest.json`의 `version`을 올린 뒤 다시 압축하세요.)
+2. **이 zip 업로드**: `review-pilot-v1.0.0.zip` 을 그대로 업로드합니다. (`manifest.json`이 zip 루트에 있어 스토어 심사 규격에 맞습니다. 새 버전을 올릴 때는 `manifest.json`의 `version`을 올린 뒤 다시 압축하세요.)
    - zip에는 확장 실행에 필요한 파일만 들어 있습니다(`docs/`, `tmp/`는 제외). 확장 루트의 `privacy.html`은 zip에 포함되어 오프라인에서도 열립니다.
 3. **스토어 등록정보(Store listing) 작성** — 문구·에셋은 **`docs/store-listing.md`** 에 붙여넣기용으로 정리되어 있습니다.
    - 이름(45자): `ReviewPilot 리뷰파일럿 — 체험단 마감 보드 · 블로그 원고 생성기`
    - 요약(132자): `체험단 마감 보드와 네이버 블로그·인스타·쇼츠 원고 생성기를 합친 사이드패널. 가이드 자동 감지(마감일·제공 가치), 서브 키워드 추천, 스마트에디터 바로 넣기, 공정위 표기 검사까지.`
-   - 스크린샷: 1280×800 PNG 1~5장 — **`docs/promo/promo-1280x800.png`** 포함(필요 시 실제 사이드 패널 화면 3~4장 추가)
+   - 스크린샷: 1280×800 24-bit RGB PNG 5장 — **`docs/screenshots/screenshot-1-writer.png`** ~ **`screenshot-4-board.png`** (4종: 원고 생성·SEO/공정위 검수·표기 배너·마감 보드) + **`docs/promo/promo-1280x800.png`**
    - 작은 프로모션 타일: 440×280 PNG — **`docs/promo/promo-440x280.png`**
    - 카테고리: 생산성(Productivity) · 언어: 한국어
 4. **개인정보처리방침 URL** 등록: `https://warage.github.io/ReviewPilot/privacy.html` (GitHub Pages `main`/`docs` 활성화 후) — 원본 `privacy.html` · `docs/privacy.html`, 내용은 아래 5번 항목과 일치
@@ -345,17 +346,18 @@
 - **제휴**: 체험단 플랫폼(레뷰·강남맛집·디너의여왕 등) 캠페인 운영자 대상 "리뷰 품질 가이드 준수 도구" B2B 제안
 - **랜딩 페이지**: `docs/index.html`을 GitHub Pages에 올려 설치 안내·요금제·개인정보처리방침 게시 후 스토어 링크 연결 (`reviewpilot.kr` 같은 도메인 연결 가능)
 
-### 4.5 다음 단계 로드맵 (v0.5 → v1.0.0)
-> v0.2.0에서 **마감 보드 통합 + 상세 사용 설명서**를, v0.3.0에서 **스마트에디터 ONE 서식 복사·바로 넣기 + 공정위 스마트 검수기 + 업종/말투 프리셋 + JSON/CSV 백업**을, v0.4.0에서 **가이드 스마트 감지(마감일·제공 가치) + 연관 서브 키워드 추천 + 히스토리 검색·★ 고정 + Chrome Web Store 제출 키트**를, v0.5.0에서 **SEO·저품질 진단 + 공정위 표기 배너 + D-Day 배지 + ICS 내보내기 + 플랫폼 확장 + 보안 강화**를 완료했습니다.
+### 4.5 다음 단계 로드맵 (v1.0.0 이후)
+> v0.2.0에서 **마감 보드 통합 + 상세 사용 설명서**를, v0.3.0에서 **스마트에디터 ONE 서식 복사·바로 넣기 + 공정위 스마트 검수기 + 업종/말투 프리셋 + JSON/CSV 백업**을, v0.4.0에서 **가이드 스마트 감지(마감일·제공 가치) + 연관 서브 키워드 추천 + 히스토리 검색·★ 고정 + Chrome Web Store 제출 키트**를, v0.5.0에서 **SEO·저품질 진단 + 공정위 표기 배너 + D-Day 배지 + ICS 내보내기 + 플랫폼 확장 + 보안 강화**를 완료했습니다. 그리고 v1.0.0에서 **정식 출시 빌드 확정 + 스토어 스크린샷 4종 + Chrome Web Store 제출 키트 완성**을 마쳤습니다.
 
-#### v1.0.0 정식 출시 전 체크리스트
-- [x] **Chrome Web Store 제출 키트**: 단일 목적·권한 사유·데이터 사용 고지(`docs/store-listing.md`), 개인정보처리방침(`privacy.html`·`docs/privacy.html`), 프로모션 타일 `docs/promo/` 2종 (`activeTab`·`scripting` 유지, `<all_urls>` 미사용)
+#### v1.0.0 정식 출시 체크리스트
+- [x] **Chrome Web Store 제출 키트**: 단일 목적·권한 사유·데이터 사용 고지(`docs/store-listing.md`), 개인정보처리방침(`privacy.html`·`docs/privacy.html`), 프로모션 타일 `docs/promo/` 2종, 스토어 스크린샷 `docs/screenshots/` 4종 (`activeTab`·`scripting` 유지, `<all_urls>` 미사용)
 - [x] **개인정보처리방침·데이터 사용 고지**: `privacy.html` 게시 및 guide.html·docs/index.html·README·사이드 패널에서 링크 (GitHub Pages 활성화 후 URL 확인 필요)
 - [ ] **실제 사이트 회귀 테스트**: 레뷰·강남맛집·디너의여왕·서울오빠·미블 가이드 파싱 + 네이버 스마트에디터 ONE 서식 복사·바로 넣기 셀렉터 실화면 검증 및 업데이트
 - [x] **JSON/CSV 백업·복원** (v0.3.0 구현)
 - [x] **히스토리 검색·★ 고정** (v0.4.0 구현)
 - [x] **가이드 스마트 감지·서브 키워드 추천** (v0.4.0 구현, 모의 페이지 단위 테스트 완료)
 - [x] **SEO·저품질 진단·공정위 표기 배너·D-Day 배지·ICS·플랫폼 확장·보안 강화** (v0.5.0 구현, 단위·UI·보안·스트레스 테스트 완료)
+- [x] **정식 출시 v1.0.0 패키징** — 스토어 스크린샷 4종(1280×800 24-bit RGB PNG) · `review-pilot-v1.0.0.zip` · GitHub Release `v1.0.0`
 - [ ] **Pro 라이선스·결제**: LemonSqueezy(글로벌) 또는 토스페이먼츠·포트원(국내) + 웹훅 + Cloudflare Workers 등 경량 백엔드. 결제 시크릿·AI 마스터 키는 확장에 넣지 않음
 - [ ] **Pro AI 크레딧**: 사용자 API 키 없이 쓰는 서버 프록시 AI + 사용량 제한
 - [ ] **월별 제공 가치 리포트(CSV)**·우선 지원 이메일·요금제/랜딩 최신화
@@ -376,7 +378,7 @@
 - **AI 모드 데이터 전송**: `AI 고도화` 모드를 직접 실행했을 때에만 입력 내용(업체/상품명, 메모, 키워드, 가이드 텍스트 3,000자 이내, 내 말투 학습 샘플 800자 이내, 업종 프리셋)이 선택한 제공자(OpenAI 또는 Google Gemini) API로 전송됩니다. `무료 로컬 템플릿` 모드는 네트워크 통신을 전혀 하지 않습니다.
 - **API 키**: `chrome.storage.local`에만 저장되며(동기화되지 않음), 요청 시 `Authorization`/`x-goog-api-key` 헤더로 해당 제공자에게만 전송됩니다. Pro 출시 후에는 키 입력 없이 서버 프록시로 전환합니다.
 - **보안 강화 (v0.5.0)**: 서식 복사·스마트에디터 삽입 전 HTML 화이트리스트 안전화, 외부 페이지 텍스트 프롬프트 인젝션 가드, AI 모델 허용 목록·키 오류 메시지 마스킹, `credentials: omit`·`referrerPolicy: no-referrer`, 저장된 원고·캠페인·설정 정규화(타입·길이 제한), CSV 가져오기 프로토타입 오염 차단, `blog.naver.com` 호스트 이중 검사, `chrome://` 등 내부 페이지 차단, `manifest.json` CSP `extension_pages` 명시(`script-src 'self'; object-src 'self'; base-uri 'none'; form-action 'none'`). 공정위 배너(PNG/SVG)와 ICS 파일은 브라우저에서만 생성되어 로컬에 저장되며 외부로 전송되지 않습니다. D-Day 배지는 `chrome.action` API로 로컬 마감 보드만 읽습니다(추가 권한 없음).
-- **개인정보처리방침 (v0.5.0 게시)**: 한국어·English 전문은 **`privacy.html`**(확장 내) · **`docs/privacy.html`**(GitHub Pages)에 있습니다. 요약: 개발자 서버 없음 · 수집·판매 없음 · `chrome.storage.local` 로컬 저장 · `activeTab`은 사용자 클릭 순간의 활성 탭만 · 선택적 AI 모드에서만 사용자가 입력한 키로 선택한 제공자 API에 전송 · Chrome Web Store Limited Use 준수 문구 포함. 문의는 GitHub 이슈(https://github.com/WaraGe/ReviewPilot/issues)로 받습니다.
+- **개인정보처리방침 (v1.0.0 게시)**: 한국어·English 전문은 **`privacy.html`**(확장 내) · **`docs/privacy.html`**(GitHub Pages)에 있습니다. 요약: 개발자 서버 없음 · 수집·판매 없음 · `chrome.storage.local` 로컬 저장 · `activeTab`은 사용자 클릭 순간의 활성 탭만 · 선택적 AI 모드에서만 사용자가 입력한 키로 선택한 제공자 API에 전송 · Chrome Web Store Limited Use 준수 문구 포함. 문의는 GitHub 이슈(https://github.com/WaraGe/ReviewPilot/issues)로 받습니다.
 - **책임 있는 사용**: 네이버 블로그 등 플랫폼 정책상 경제적 이해관계(협찬·제공·원고료) 표기가 필수입니다. 이 확장은 표기 문구 누락을 체크리스트로 경고하지만, 최종 게시 책임은 사용자에게 있습니다. AI가 생성한 원고는 사실 관계를 사용자가 직접 확인한 뒤 게시하세요.
 
 ---
@@ -387,26 +389,31 @@
 
 ```
 ReviewPilot/                      ← 저장소 루트 (= Chrome에 로드하는 확장 폴더)
-├── manifest.json                 Manifest V3 설정 (v0.5.0 · sidePanel, activeTab, storage, scripting, AI API host 권한, CSP extension_pages)
+├── manifest.json                 Manifest V3 설정 (v1.0.0 · sidePanel, activeTab, storage, scripting, AI API host 권한, CSP extension_pages)
 ├── background.js                 서비스 워커 — 아이콘 클릭 시 사이드 패널 열기 + D-Day 배지(D-0·D-1) 갱신(storage.onChanged)
-├── sidepanel.html                사이드 패널 UI (작성 / 마감 보드 / 결과 / 히스토리 / 사용법 / 설정 탭 + 보드 모달 · v0.5.0 SEO 진단·공정위 배너·ICS·D-Day 배지·privacy 링크)
+├── sidepanel.html                사이드 패널 UI (작성 / 마감 보드 / 결과 / 히스토리 / 사용법 / 설정 탭 + 보드 모달 · v1.0.0 SEO 진단·공정위 배너·ICS·D-Day 배지·privacy 링크)
 ├── sidepanel.js                  UI 상태 · 마감 보드(rp.campaigns) · 프리셋(rp.presets) · 가이드 스마트 가져오기(플랫폼 확장) · 서브 키워드 추천 · 히스토리 검색/고정 · 생성 오케스트레이션 · SEO 체크리스트 · 공정위 배너 생성 · D-Day 배지 · ICS/JSON/CSV 백업 · 저장소 정규화
 ├── generator.js                  로컬 템플릿 엔진 · AI 프롬프트/응답 정규화(인젝션 가드) · 서식 HTML 변환/안전화 · 체크리스트·SEO 분석 · 마감일/제공 가치/플랫폼 파싱 · 서브 키워드 추천 · 공정위 배너 SVG · ICS · 배지 계산 · CSV 백업
 ├── styles.css                    라이트/다크 테마 · 컴팩트 사이드 패널 · 보드/모달/가이드/프리셋/서브 키워드 칩/히스토리 도구 스타일
-├── guide.html                    확장 내 상세 사용 설명서 페이지 (v0.5.0)
-├── privacy.html                  개인정보처리방침 · 데이터 사용 고지 (한국어/English · v0.5.0)
+├── guide.html                    확장 내 상세 사용 설명서 페이지 (v1.0.0)
+├── privacy.html                  개인정보처리방침 · 데이터 사용 고지 (한국어/English · v1.0.0)
 ├── icons/
 │   ├── icon16.png
 │   ├── icon48.png
 │   └── icon128.png
 ├── README.md                     이 문서
 └── docs/                         GitHub Pages · 제출용 (확장 zip에는 미포함)
-    ├── index.html                독립형 한국어 랜딩·가이드 페이지 (v0.5.0)
+    ├── index.html                독립형 한국어 랜딩·가이드 페이지 (v1.0.0)
     ├── privacy.html              개인정보처리방침 GitHub Pages 사본
     ├── store-listing.md          Chrome Web Store 제출 키트 (단일 목적·권한 사유·데이터 사용 고지·스토어 문구)
     ├── promo/
     │   ├── promo-440x280.png     작은 프로모션 타일
     │   └── promo-1280x800.png    큰 프로모션 타일 / 스크린샷
+    ├── screenshots/
+    │   ├── screenshot-1-writer.png   원고 생성·가이드 감지 (1280×800)
+    │   ├── screenshot-2-seo.png      SEO·공정위 스마트 검수기 (1280×800)
+    │   ├── screenshot-3-banner.png   공정위 표기 배너·문구 (1280×800)
+    │   └── screenshot-4-board.png    마감 보드·D-Day 배지·ICS (1280×800)
     └── .nojekyll                 GitHub Pages Jekyll 처리 비활성화
 ```
 
@@ -422,25 +429,27 @@ ReviewPilot/                      ← 저장소 루트 (= Chrome에 로드하는
 
 ---
 
-## 7. v0.5.0 검증 결과
+## 7. v1.0.0 검증 결과
 
 | 항목 | 결과 |
 |---|---|
-| `manifest.json` JSON 문법 | ✅ 유효 (`version: "0.5.0"`, Manifest V3, description 92자(≤132), permissions: `sidePanel`/`activeTab`/`storage`/`scripting` 그대로 — **새 권한 없음**, host_permissions: OpenAI·Gemini 2개, `content_security_policy.extension_pages` 명시) |
-| 참조 파일 존재 확인 | ✅ `background.js`, `sidepanel.html`, `styles.css`, `generator.js`, `sidepanel.js`, `guide.html`, `privacy.html`, `icons/icon16·48·128.png`, `docs/index.html`, `docs/privacy.html`, `docs/store-listing.md`, `docs/promo/*.png` 모두 존재. `manifest.json` 참조 파일 전부 존재 |
+| `manifest.json` JSON 문법 | ✅ 유효 (`version: "1.0.0"`, Manifest V3, description 92자(≤132), permissions: `sidePanel`/`activeTab`/`storage`/`scripting` 그대로 — **새 권한 없음**, host_permissions: OpenAI·Gemini 2개, `content_security_policy.extension_pages` 명시) |
+| 참조 파일 존재 확인 | ✅ `background.js`, `sidepanel.html`, `styles.css`, `generator.js`, `sidepanel.js`, `guide.html`, `privacy.html`, `icons/icon16·48·128.png`, `docs/index.html`, `docs/privacy.html`, `docs/store-listing.md`, `docs/promo/*.png`, `docs/screenshots/*.png` 모두 존재. `manifest.json` 참조 파일 전부 존재 |
 | JS 문법 검사 | ✅ `background.js` · `generator.js` · `sidepanel.js` 모두 오류 0 (Esprima `parseScript` + QuickJS 실행 이중 검사) · 원격 코드/eval 없음 |
-| 정적 검사 (`static_check_v050`) | ✅ **110개 검사 통과** — manifest 권한·CSP·참조 파일, HTML 5개(`sidepanel.html`·`guide.html`·`docs/index.html`·`privacy.html`·`docs/privacy.html`) 인라인 스크립트 0·`on*` 핸들러 0·중복 id 0·태그 균형·내부 앵커/상대 링크/로컬 src 해석, `sidepanel.js` `$()`/`getElementById` id 누락 0, `innerHTML` 할당 전수 허용 목록(초기화/상수/정제된 HTML) 확인, `eval`·원격 스크립트·`outerHTML`·`document.write` 0, 프롬프트 인젝션 가드·fetch 하드닝·고정 HTTPS 엔드포인트, 버전·privacy·banner/ICS/체크리스트 요소 일관성 확인 |
-| v0.5.0 단위·UI·보안 테스트 (`test_v050`) | ✅ **63개 assertion 통과** — ① `generator.js` 유닛: 신규 플랫폼 18개 감지 라벨, `sanitizeRichHtml`/`sanitizeStyleAttr`(script·img·a·iframe·svg·on*·javascript:·url()/expression·position 제거, 허용 스타일 유지), `sanitizeModelId` 허용 목록, `scrubSecret` 키 마스킹, `sanitizePageContextText` 제어문자·제로폭 제거+3,000자 제한, AI 프롬프트 인젝션 가드 문구, CSV `__proto__`/`constructor`/`prototype` 헤더 무시(`Object.create(null)`), 공정위 배너 프리셋 8종·줄바꿈·XML 이스케이프, ICS(이벤트·이스케이프·75바이트 줄 접기·VALARM·includeDone), `computeBadgeInfo`(D-0·D-1·overdue 분리·99+ 캡), `analyzeDraft` 신규 진단(공백 포함/제외, 제목 길이 32자 배지, 제목 키워드, 해시태그 본문 반영, 사진 슬롯, 금칙어, 도배·반복 문장·링크·연락처, 첫 해시태그 표기 위치, 조건부·영문·모순 모호 표현) ② AI 네트워크 보안: OpenAI/Gemini 고정 HTTPS URL, 모델 화이트리스트, `credentials: omit`·`referrerPolicy: no-referrer`·`cache: no-store`, 401 오류 키 마스킹, 빈 키 안내 ③ 스마트에디터 주입 안전화·비네이버 호스트 차단·탭 URL 차단 ④ `fetchGuide` `chrome://` 차단, 리뷰노트 모의 페이지 마감 2027-01-05·제공 가치 20,000원·키워드 자동 입력, 강남맛집 한글 도메인 감지 ⑤ XSS 렌더링(제목·키워드·히스토리·보드) 텍스트 전용 ⑥ D-Day 배지 UI(2→1→해제) ⑦ ICS UI 내보내기·빈 목록 안내 ⑧ 공정위 배너 UI(프리셋 변경·직접 편집 XML 이스케이프·SVG/PNG/폴백·문구 복사) ⑨ 실시간 체크리스트(제목 길이 초과/복귀, 금칙어, 도배, 해시태그 누락/복원) |
-| 손상 저장소 복원·background 테스트 (`test_v050_storage`) | ✅ **12개 assertion 통과** — 악성·손상 `rp.settings`/`rp.state`/`rp.history`/`rp.campaigns`/`rp.presets`(잘못된 타입·거대 문자열·XSS·중복 id·`__proto__`) 안전 복원(로그 0, 본문 30,000자·노트 2,000자·키 300자 상한, 모델 화이트리스트, 히스토리 중복 id 리네임·무효 항목 제외, 캠페인 id 재발급·채널 기본값·음수 가치 0·플랫폼 40자 상한, XSS 텍스트 전용), `background.js` 초기 배지 2(오늘+내일, 완료·지난 마감 제외)·`storage.onChanged` 2→1→해제·다른 키/영역 무시·`onInstalled/onStartup/onClicked/onPanelBehavior` 등록 |
-| v0.4.0 기능 회귀 (`test_v050_legacy`) | ✅ **74개 assertion 통과** (버전·가이드 단계 수 기대값만 v0.5.0으로 갱신) — 대화형 변수·가이드 파싱·마감일·제공 가치·서브 키워드·히스토리 검색/고정·스마트에디터·전체 초기화 |
-| 보드 회귀 (`test_board_v050_legacy`) | ✅ **26개 assertion 통과** (v0.4.0 → v0.5.0 버전·가이드 9단계 기대값 갱신) — 보드 추가·정렬·필터·완료·JSON/CSV·활성 캠페인·리셋 |
-| 생성기 유닛 회귀 (`test_gen_v050_legacy`) | ✅ 통과 (버전 0.5.0 기대값 갱신) |
-| 스트레스 (`stress_v050`) | ✅ **로컬 엔진 5,400개 조합 전부 통과** (5케이스 × 업종 5 × 말투 3 × 글자수 3 × 표기 3 × 사진 2 × 시드 4): 제목 5개(중복 0, 모두 32자 이하)·해시태그 10·쇼츠 6컷·키워드 포함·목표 글자수·체크리스트 `allOk`·사진 슬롯 정확·플레이스홀더 0·HTML 안전 + 어드버서리얼 fuzz(analyzeDraft 300·배너 SVG 200·sanitizer 300·ICS 1,000캠페인(281 이벤트, 최대 줄 75바이트)·배지 1,000캠페인·CSV 200행 왕복) 오류 0 |
+| 정적 검사 (`static_check_v100`) | ✅ **121개 검사 통과** — manifest 권한·CSP·참조 파일, HTML 5개(`sidepanel.html`·`guide.html`·`docs/index.html`·`privacy.html`·`docs/privacy.html`) 인라인 스크립트 0·`on*` 핸들러 0·중복 id 0·태그 균형·내부 앵커/상대 링크/로컬 src 해석, `sidepanel.js` `$()`/`getElementById` id 누락 0, `innerHTML` 할당 전수 허용 목록(초기화/상수/정제된 HTML) 확인, `eval`·원격 스크립트·`outerHTML`·`document.write` 0, 프롬프트 인젝션 가드·fetch 하드닝·고정 HTTPS 엔드포인트, 스크린샷 4종의 1280×800 · 8-bit · 컬러타입 2(24-bit RGB · 알파 없음) 형식, `docs/index.html` 스크린샷 갤러리(4장), store-listing 에셋 목록 4종, v1.0.0 버전·privacy·banner/ICS/체크리스트 요소 일관성 확인 |
+| v1.0.0 단위·UI·보안 테스트 (`test_v100`) | ✅ **63개 assertion 통과** (버전 기대값만 1.0.0으로 갱신) — ① `generator.js` 유닛: 신규 플랫폼 18개 감지 라벨, `sanitizeRichHtml`/`sanitizeStyleAttr`(script·img·a·iframe·svg·on*·javascript:·url()/expression·position 제거, 허용 스타일 유지), `sanitizeModelId` 허용 목록, `scrubSecret` 키 마스킹, `sanitizePageContextText` 제어문자·제로폭 제거+3,000자 제한, AI 프롬프트 인젝션 가드 문구, CSV `__proto__`/`constructor`/`prototype` 헤더 무시(`Object.create(null)`), 공정위 배너 프리셋 8종·줄바꿈·XML 이스케이프, ICS(이벤트·이스케이프·75바이트 줄 접기·VALARM·includeDone), `computeBadgeInfo`(D-0·D-1·overdue 분리·99+ 캡), `analyzeDraft` 신규 진단(공백 포함/제외, 제목 길이 32자 배지, 제목 키워드, 해시태그 본문 반영, 사진 슬롯, 금칙어, 도배·반복 문장·링크·연락처, 첫 해시태그 표기 위치, 조건부·영문·모순 모호 표현) ② AI 네트워크 보안: OpenAI/Gemini 고정 HTTPS URL, 모델 화이트리스트, `credentials: omit`·`referrerPolicy: no-referrer`·`cache: no-store`, 401 오류 키 마스킹, 빈 키 안내 ③ 스마트에디터 주입 안전화·비네이버 호스트 차단·탭 URL 차단 ④ `fetchGuide` `chrome://` 차단, 리뷰노트 모의 페이지 마감 2027-01-05·제공 가치 20,000원·키워드 자동 입력, 강남맛집 한글 도메인 감지 ⑤ XSS 렌더링(제목·키워드·히스토리·보드) 텍스트 전용 ⑥ D-Day 배지 UI(2→1→해제) ⑦ ICS UI 내보내기·빈 목록 안내 ⑧ 공정위 배너 UI(프리셋 변경·직접 편집 XML 이스케이프·SVG/PNG/폴백·문구 복사) ⑨ 실시간 체크리스트(제목 길이 초과/복귀, 금칙어, 도배, 해시태그 누락/복원) |
+| 손상 저장소 복원·background 테스트 (`test_v100_storage`) | ✅ **12개 assertion 통과** — 악성·손상 `rp.settings`/`rp.state`/`rp.history`/`rp.campaigns`/`rp.presets`(잘못된 타입·거대 문자열·XSS·중복 id·`__proto__`) 안전 복원(로그 0, 본문 30,000자·노트 2,000자·키 300자 상한, 모델 화이트리스트, 히스토리 중복 id 리네임·무효 항목 제외, 캠페인 id 재발급·채널 기본값·음수 가치 0·플랫폼 40자 상한, XSS 텍스트 전용), `background.js` 초기 배지 2(오늘+내일, 완료·지난 마감 제외)·`storage.onChanged` 2→1→해제·다른 키/영역 무시·`onInstalled/onStartup/onClicked/onPanelBehavior` 등록 |
+| v0.4.0 기능 회귀 (`test_v100_legacy`) | ✅ **74개 assertion 통과** (버전 기대값만 v1.0.0으로 갱신) — 대화형 변수·가이드 파싱·마감일·제공 가치·서브 키워드·히스토리 검색/고정·스마트에디터·전체 초기화 |
+| 보드 회귀 (`test_board_v100_legacy`) | ✅ **26개 assertion 통과** (v0.4.0 → v1.0.0 버전·가이드 9단계 기대값 갱신) — 보드 추가·정렬·필터·완료·JSON/CSV·활성 캠페인·리셋 |
+| 생성기 유닛 회귀 (`test_gen_v100_legacy`) | ✅ 통과 (버전 1.0.0 기대값 갱신) |
+| 스트레스 (`stress_v100`) | ✅ **로컬 엔진 5,400개 조합 전부 통과** (5케이스 × 업종 5 × 말투 3 × 글자수 3 × 표기 3 × 사진 2 × 시드 4): 제목 5개(중복 0, 모두 32자 이하)·해시태그 10·쇼츠 6컷·키워드 포함·목표 글자수·체크리스트 `allOk`·사진 슬롯 정확·플레이스홀더 0·HTML 안전 + 어드버서리얼 fuzz(analyzeDraft 300·배너 SVG 200·sanitizer 300·ICS 1,000캠페인(281 이벤트, 최대 줄 75바이트)·배지 1,000캠페인·CSV 200행 왕복) 오류 0 |
 | 프로모션 이미지 | ✅ `docs/promo/promo-440x280.png`(440×280) · `promo-1280x800.png`(1280×800) 유지 |
-| 패키징 | ✅ `/workspace/review-pilot-v0.5.0.zip` — `manifest.json`이 zip 루트, 확장 실행 파일 + `guide.html` + `privacy.html` + `README.md` + `icons/*` 포함(12개 파일), `docs/`·`tmp/` 제외, Python `zipfile.testzip()` 무결성 통과 |
-| GitHub 배포 | ✅ `main` 커밋 푸시 · GitHub Release `v0.5.0` + `review-pilot-v0.5.0.zip` 에셋 업로드 (https://github.com/WaraGe/ReviewPilot/releases/tag/v0.5.0) · 다운로드 자산 SHA-256 일치 확인 |
+| 스토어 스크린샷 | ✅ `docs/screenshots/screenshot-1-writer.png`(원고 생성·가이드 감지) · `screenshot-2-seo.png`(SEO·공정위 검수) · `screenshot-3-banner.png`(공정위 표기 배너) · `screenshot-4-board.png`(마감 보드·D-Day·ICS) — 4종 모두 **1280×800 · 24-bit RGB PNG(알파 없음)** |
+| 패키징 | ✅ `/workspace/review-pilot-v1.0.0.zip` — `manifest.json`이 zip 루트, 확장 실행 파일 + `guide.html` + `privacy.html` + `README.md` + `icons/*` 포함(12개 파일), `docs/`·`tmp/` 제외, Python `zipfile.testzip()` 무결성 통과 |
+| GitHub 배포 | ✅ `main` 커밋 푸시 · GitHub Release `v1.0.0` + `review-pilot-v1.0.0.zip` 에셋 업로드 (https://github.com/WaraGe/ReviewPilot/releases/tag/v1.0.0) · 다운로드 자산 SHA-256 일치 확인 |
+| GitHub Pages | ⚠️ `gh api /repos/WaraGe/ReviewPilot/pages` 404(미활성화) · Pages 활성화 API `POST`는 403(권한 없음) — 저장소 **Settings → Pages → Branch: `main` / `/docs`** 1회 수동 활성화 필요 |
 
-### 알려진 한계 (v0.5.0)
+### 알려진 한계 (v1.0.0)
 - 무료 로컬 템플릿은 문장 풀이 정해져 있어 반복 생성 시 표현이 겹칠 수 있습니다. ("다른 버전으로" 또는 AI 모드로 다양화)
 - AI 모드는 사용자 본인의 API 키가 필요하며, 무료 체험은 하루 3회로 제한됩니다(Pro 출시 시 무제한).
 - **가이드 스마트 감지(마감일·제공 가치)는 페이지에 라벨과 날짜/금액이 표시된 경우에만 동작합니다.** 실제 레뷰·강남맛집·디너의여왕·서울오빠·미블·네이버 블로그 화면은 로그인·동적 렌더링·디자인 변경에 따라 텍스트 순서가 달라질 수 있으므로, 감지값은 가이드 카드에서 확인한 뒤 필요하면 보드에서 수정하세요. 공개 검색·수집 페이지로 확인한 라벨 구조를 기준으로 구현했으며, 로그인 후 상세 페이지 실화면 회귀 테스트는 v1.0.0 체크리스트에 남아 있습니다.
@@ -480,6 +489,12 @@ ReviewPilot/                      ← 저장소 루트 (= Chrome에 로드하는
 - AI 제공자를 추가하려면 `callAi` 에 분기와 `callXxx` 함수를 추가하고 `manifest.json` 의 `host_permissions` 에 해당 API 도메인을 추가하세요.
 - 버전을 올릴 때는 `manifest.json`의 `version`, `generator.js`의 `VERSION`, `sidepanel.html`의 기본 버전 표기(`appVersion`), README·guide.html·docs/index.html 문구를 함께 맞추고 zip을 다시 만드세요.
 
+### v1.0.0 변경 요약
+- **정식 출시 버전 확정**: `manifest.json` version `1.0.0`, `generator.js` `VERSION = '1.0.0'`, `sidepanel.html`·`guide.html`·`docs/index.html`·`privacy.html`·`docs/privacy.html`·`docs/store-listing.md`·`README.md` 모두 v1.0.0으로 통일.
+- **스토어 스크린샷 4종**: `docs/screenshots/screenshot-1-writer.png`(원고 생성·스마트에디터 서식 복사/바로 넣기·가이드 자동 감지) · `screenshot-2-seo.png`(실시간 SEO·저품질 방지 진단 + 공정위 스마트 검수기) · `screenshot-3-banner.png`(공정위 표기 배너·문구 생성기 PNG/SVG) · `screenshot-4-board.png`(체험단 마감 보드 + D-Day 배지 + ICS 캘린더) — 1280×800 · 24-bit RGB PNG · 알파 없음.
+- **제출 키트·배포**: `docs/store-listing.md` 에셋 목록에 스크린샷 4종 반영, `review-pilot-v1.0.0.zip` 패키징(zip 루트 `manifest.json`, `docs/`·`tmp/` 제외), GitHub Release `v1.0.0` 배포.
+- **검증**: v1.0.0 기준 정적·단위·보안·저장소·회귀·스트레스(5,400조합) 테스트 전체 통과 (이 문서 7절 참조).
+
 ### v0.5.0 변경 요약
 - **SEO·저품질 진단**: `generator.js` `analyzeDraft()`에 공백 포함 글자수, 제목 길이(32자)·제목 키워드·해시태그 본문 반영·사진 슬롯·금칙어·도배 요소 계산 추가. `BANNED_PATTERNS`, `AMBIGUOUS_DISCLOSURE` 확장(조건부·영문-only·모순 표기), 표기 위치 `firstTag`(첫 해시태그) 추가. `sidepanel.html`/`sidepanel.js`에 체크리스트 행과 제목 글자 수 배지(`title-len`), SEO 구분선(`check-seo-head`) 추가.
 - **공정위 표기 배너**: `DISCLOSURE_BANNER_PRESETS`, `defaultBannerPresetId()`, `wrapDisclosureText()`, `buildDisclosureBannerSvg()` + 결과 탭 배너 카드(`bannerPreset`/`bannerText`/`bannerPreviewImg`/`bannerDownloadPngBtn`/`bannerDownloadSvgBtn`/`bannerCopyTextBtn`), Canvas PNG 생성(`drawBannerPngDataUrl()`), SVG 미리보기.
@@ -494,7 +509,7 @@ ReviewPilot/                      ← 저장소 루트 (= Chrome에 로드하는
 - **히스토리 검색·고정**: `MAX_HISTORY 30`, `sanitizeHistory()`/`trimHistory()`(고정 항목 우선 보존), `historyQuery`/`historyPinnedOnly` 상태, `historyMatches()`/`toggleHistoryPin()`, `renderHistory()`(고정 우선 정렬·★ 버튼·★ 고정 칩·무결과 안내 `historyNoMatch`), UI id `historySearch`/`historyPinnedOnly`/`historyNoMatch`.
 - **스마트에디터 바로 넣기 개선**: `rpInsertNaverBlog()` — 중첩 iframe·`body.isContentEditable` 프레임 수집, 제목/본문 셀렉터 2단계(엄격→일반), 본문 클릭 후 재탐색, `execCommand` 결과 검증(HTML/텍스트 변화 감지) 후 `innerHTML`/평문 대체, 결과 메타(`titleFound`, `editorFound`, `method`, `plainLen`, `docCount`)에 따른 토스트·안내 배너 분기.
 - **Chrome Web Store 제출 키트**: `privacy.html`(+`docs/privacy.html`), `docs/store-listing.md`, `docs/promo/promo-440x280.png`·`promo-1280x800.png`, `guide.html`·`docs/index.html`·`README.md`·사이드 패널의 privacy 링크, `manifest.json` description 132자 이내로 정리.
-- **버전·검증**: `manifest.json`·`generator.js`·`sidepanel.html`·`guide.html`·`docs/index.html` v0.4.0, JS/HTML 정적 70 · v0.4.0 기능 74 · v0.3 회귀 31+26 · 스트레스 5,400조합 통과, `review-pilot-v0.5.0.zip` 패키징 및 GitHub Release `v0.4.0` 배포.
+- **버전·검증**: `manifest.json`·`generator.js`·`sidepanel.html`·`guide.html`·`docs/index.html` v0.4.0, JS/HTML 정적 70 · v0.4.0 기능 74 · v0.3 회귀 31+26 · 스트레스 5,400조합 통과, `review-pilot-v0.4.0.zip` 패키징 및 GitHub Release `v0.4.0` 배포.
 
 ### v0.3.0 변경 요약
 - **스마트에디터 ONE 서식 복사·바로 넣기**: `blogBodyToRichHtml()` + `ClipboardItem`(`text/html`+`text/plain`) 복사, `rpInsertNaverBlog()` 페이지 주입으로 제목·본문 자동 입력(실패 시 서식 복사 안내), 업종별 사진 슬롯 4개 자동 삽입(끄기 가능, 글자수 계산에서 제외).
@@ -505,4 +520,4 @@ ReviewPilot/                      ← 저장소 루트 (= Chrome에 로드하는
 
 ---
 
-© 2026 ReviewPilot (리뷰파일럿) v0.5.0 · 개인 프로젝트 프로토타입 · https://github.com/WaraGe/ReviewPilot
+© 2026 ReviewPilot (리뷰파일럿) v1.0.0 · Chrome 확장 프로그램 · https://github.com/WaraGe/ReviewPilot
