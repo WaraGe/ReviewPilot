@@ -49,13 +49,17 @@ Only explicit AI requests send the product name, notes, keywords, brief, writing
 
 Reload the extension in `chrome://extensions` after editing. No build step is required. Test `generator.js` independently in Node.
 
-  ```js
-  // Node example
-  const RPGen = require('./generator.js');
-  const draft = RPGen.generateLocal({ product: 'Seongsu Pasta', notes: 'Cozy atmosphere', keywords: 'pasta, date night', targetLength: 1000, disclosure: 'sponsor', tone: 'friendly', category: 'food', photoGuide: true }, 7);
-  console.log(RPGen.analyzeDraft(draft, { product: 'Seongsu Pasta', keywords: 'pasta, date night', targetLength: 1000, disclosure: 'sponsor', tone: 'friendly' }));
-  console.log(RPGen.blogBodyToRichHtml(draft.blogBody));
-  ```
+<div align="left">
+
+```js
+// Node example
+const RPGen = require('./generator.js');
+const draft = RPGen.generateLocal({ product: 'Seongsu Pasta', notes: 'Cozy atmosphere', keywords: 'pasta, date night', targetLength: 1000, disclosure: 'sponsor', tone: 'friendly', category: 'food', photoGuide: true }, 7);
+console.log(RPGen.analyzeDraft(draft, { product: 'Seongsu Pasta', keywords: 'pasta, date night', targetLength: 1000, disclosure: 'sponsor', tone: 'friendly' }));
+console.log(RPGen.blogBodyToRichHtml(draft.blogBody));
+```
+
+</div>
 
 </details>
 
