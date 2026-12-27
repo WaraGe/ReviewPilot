@@ -1,4 +1,8 @@
+<div align="center">
+
 # ReviewPilot (리뷰파일럿)
+
+**한국어** · [English](README.en.md)
 
 체험단 마감일을 관리하고 네이버 블로그, 인스타그램, 유튜브 쇼츠 원고를 작성하는 Chrome 확장 프로그램입니다. 공고에서 가져온 가이드와 필수 키워드를 원고 옆에서 확인할 수 있습니다.
 
@@ -53,3 +57,5 @@ AI 요청이 실패하면 로컬 템플릿으로 계속 작성할 수 있습니�
 </details>
 
 기능별 사용 예시와 v1.0.0 검증 기록은 [이전 README 전문](https://github.com/WaraGe/ReviewPilot/blob/b4c301a6d2fb6b115470acd99349cfea5e5f4944/README.md)에서 볼 수 있습니다.
+
+</div>
