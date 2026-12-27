@@ -8,16 +8,24 @@ Manage review deadlines and draft Naver Blog posts, Instagram captions and YouTu
 
 ## Install
 
+<div align="left">
+
 1. In Chrome 114 or later, extract `review-pilot-v1.0.0.zip` from [Releases](https://github.com/WaraGe/ReviewPilot/releases) or clone the repository.
 2. Open `chrome://extensions`, enable **Developer mode** and choose **Load unpacked**.
 3. Select the folder containing `manifest.json`. Click the ReviewPilot icon to open the side panel.
 
+</div>
+
 ## From a brief to a published review
+
+<div align="left">
 
 1. Add the campaign to the deadline board. When importing a brief from the current page, check that the date is the publication deadline, not the application deadline. You can export dates as an ICS calendar file.
 2. Start a draft with the product name, your own experience, required keywords and target length. Use category presets and photo suggestions as needed.
 3. Review the titles, body, hashtags, caption and script. Treat keyword and length checks as guidance. Disclose any products, payments or services you received.
 4. Copy the sections you need or insert them into Naver Blog. If formatting changes, paste manually. Mark the campaign complete after publishing.
+
+</div>
 
 History keeps the last 30 drafts. Open the guide in Settings for more examples.
 
